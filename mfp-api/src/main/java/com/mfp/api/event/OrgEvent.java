@@ -15,6 +15,7 @@ public class OrgEvent {
     public static final String EMP_CREATED = "EMP_CREATED";
     public static final String EMP_NO_CHANGED = "EMP_NO_CHANGED";
     public static final String EMP_RESIGNED = "EMP_RESIGNED";
+    public static final String EMP_RESIGN_CANCELLED = "EMP_RESIGN_CANCELLED";
     public static final String EMP_TRANSFERRED = "EMP_TRANSFERRED";
     public static final String IMPORT_EXECUTED = "IMPORT_EXECUTED";
 
