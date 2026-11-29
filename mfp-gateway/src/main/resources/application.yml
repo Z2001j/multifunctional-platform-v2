@@ -1,0 +1,38 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: mfp-gateway
+  cloud:
+    nacos:
+      discovery:
+        enabled: false   # local 直连；prod 覆盖为 true
+    gateway:
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns: "*"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+            allowCredentials: true
+      routes:
+        - id: auth
+          uri: http://localhost:8101
+          predicates: [ "Path=/api/web/auth/**,/api/web/sys/**,/api/open/auth/**" ]
+        - id: org
+          uri: http://localhost:8102
+          predicates: [ "Path=/api/web/org/**,/api/open/org/**" ]
+        - id: workflow
+          uri: http://localhost:8103
+          predicates: [ "Path=/api/web/wf/**,/api/open/wf/**" ]
+        - id: portal
+          uri: http://localhost:8104
+          predicates: [ "Path=/api/web/portal/**" ]
+        - id: message
+          uri: http://localhost:8105
+          predicates: [ "Path=/api/web/msg/**,/api/open/msg/**" ]
+
+logging:
+  level:
+    com.mfp: info

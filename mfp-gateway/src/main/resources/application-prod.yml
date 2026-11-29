@@ -1,0 +1,26 @@
+server:
+  port: 8080
+
+spring:
+  cloud:
+    nacos:
+      discovery:
+        enabled: true
+        server-addr: ${NACOS_ADDR:localhost:8848}
+    gateway:
+      routes:
+        - id: auth
+          uri: lb://mfp-auth
+          predicates: [ "Path=/api/web/auth/**,/api/web/sys/**,/api/open/auth/**" ]
+        - id: org
+          uri: lb://mfp-org
+          predicates: [ "Path=/api/web/org/**,/api/open/org/**" ]
+        - id: workflow
+          uri: lb://mfp-workflow
+          predicates: [ "Path=/api/web/wf/**,/api/open/wf/**" ]
+        - id: portal
+          uri: lb://mfp-portal
+          predicates: [ "Path=/api/web/portal/**" ]
+        - id: message
+          uri: lb://mfp-message
+          predicates: [ "Path=/api/web/msg/**,/api/open/msg/**" ]
