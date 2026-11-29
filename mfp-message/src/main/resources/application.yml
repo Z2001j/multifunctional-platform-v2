@@ -1,0 +1,46 @@
+server:
+  port: 8105
+
+spring:
+  application:
+    name: mfp-message
+  cloud:
+    nacos:
+      discovery:
+        enabled: false
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:5432/mfp?currentSchema=msg
+    username: ${DB_USER:mfp}
+    password: ${DB_PASSWORD:mfp123}
+    driver-class-name: org.postgresql.Driver
+  flyway:
+    enabled: true
+    default-schema: msg
+    schemas: msg
+    locations: classpath:db/migration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: 6379
+  kafka:
+    bootstrap-servers: ${KAFKA_HOST:localhost}:9092
+    producer:
+      acks: all
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    consumer:
+      group-id: mfp-message
+      value-serializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: com.mfp.*
+        spring.json.value.default.type: java.util.HashMap
+
+sa-token:
+  token-name: Authorization
+  timeout: 28800
+  is-concurrent: false
+  is-share: false
+  token-style: uuid
+
+logging:
+  level:
+    com.mfp: info

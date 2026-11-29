@@ -1,0 +1,61 @@
+package com.mfp.msg.kafka;
+
+import com.mfp.common.KafkaTopics;
+import com.mfp.common.web.AuditEvent;
+import com.mfp.common.web.AuditPublisher;
+import com.mfp.msg.entity.OperationLog;
+import com.mfp.msg.mapper.OperationLogMapper;
+import com.mfp.msg.service.MessageService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.stereotype.Component;
+
+import java.util.Map;
+
+/**
+ * Kafka 消费：
+ * mfp-msg-send → 模板渲染落站内信（FR-WF-08）
+ * mfp-audit → 审计日志落库（NFR-06）
+ */
+@Slf4j
+@Component
+@RequiredArgsConstructor
+@SuppressWarnings("unchecked")
+public class MsgKafkaListeners {
+
+    private final MessageService messageService;
+    private final OperationLogMapper operationLogMapper;
+    private final KafkaTemplate<String, AuditEvent> auditTemplate;
+
+    @KafkaListener(topics = KafkaTopics.MSG_SEND, groupId = "mfp-message")
+    public void onMsgSend(Map<String, Object> body) {
+        try {
+            String template = String.valueOf(body.get("template"));
+            Map<String, Object> context = (Map<String, Object>) body.get("context");
+            messageService.sendByTemplate(template, context);
+        } catch (Exception e) {
+            log.warn("消息事件处理失败: {}", e.getMessage());
+        }
+    }
+
+    @KafkaListener(topics = KafkaTopics.AUDIT, groupId = "mfp-message")
+    public void onAudit(AuditEvent event) {
+        try {
+            OperationLog entry = new OperationLog();
+            entry.setModule(event.getModule());
+            entry.setAction(event.getAction());
+            entry.setBizKey(event.getBizKey());
+            entry.setDetail(event.getDetail());
+            entry.setEmpId(event.getEmpId());
+            entry.setIp(event.getIp());
+            entry.setSuccess(event.isSuccess());
+            entry.setErrorMsg(event.getErrorMsg());
+            entry.setCreatedAt(event.getAt());
+            operationLogMapper.insert(entry);
+        } catch (Exception e) {
+            log.warn("审计日志落库失败: {}", e.getMessage());
+        }
+    }
+}
