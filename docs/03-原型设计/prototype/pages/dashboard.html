@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>工作台 · 功能平台原型</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="logo"><span class="logo-mark">▣</span> 功能平台</div>
+    <nav class="menu">
+      <div class="menu-item active"><span class="icon">🏠</span> 工作台</div>
+      <div class="menu-item"><span class="icon">✅</span> 待办中心</div>
+      <div class="menu-item sub">待办 <span class="tag tag--danger" style="margin-left:auto;">5</span></div>
+      <div class="menu-item sub">已办</div>
+      <div class="menu-item sub">我发起的</div>
+      <div class="menu-item sub">抄送我的</div>
+      <div class="menu-group">管理</div>
+      <div class="menu-item"><span class="icon">👤</span> 人员管理</div>
+      <div class="menu-item"><span class="icon">🏢</span> 部门管理</div>
+      <div class="menu-item"><span class="icon">📋</span> 流程管理</div>
+      <div class="menu-item"><span class="icon">⚙️</span> 系统管理</div>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <span class="crumb"><b>工作台</b></span>
+      <span class="spacer"></span>
+      <input class="input global-search" placeholder="搜索：姓名 / 工号 / 流程单">
+      <div class="top-icon">🔔<span class="badge">8</span></div>
+      <div class="user-chip">
+        <span class="avatar">张</span>
+        <span><div class="u-name">张三</div><div class="u-no">zhang san 00000001</div></span>
+      </div>
+    </header>
+
+    <div class="page">
+
+      <!-- ═══════ 状态1：工作台·查看态 ═══════ -->
+      <div class="proto-note">
+<b>页面 1 · 工作台（查看态）</b>　用户自定义布局的渲染结果（栅格 24 列，此处示意 12 列）。① 右上角【编辑布局】进入编辑态；② 组件数据通过统一数据源接口拉取；③ 无布局的首次登录按「角色默认模板」初始化（见页面 3）。
+</div>
+
+      <div class="page-head">
+        <div><span class="page-title">下午好，张三</span> <span class="muted" style="font-size:13px;">　2026-11-29 周日 · 今天有 5 个待办</span></div>
+        <div class="btn-group">
+          <select class="select" style="width:130px;"><option>布局：常用</option><option>专注</option><option>汇报</option></select>
+          <button class="btn">恢复默认</button>
+          <button class="btn btn-primary">✏️ 编辑布局</button>
+        </div>
+      </div>
+
+      <div class="grid-demo">
+        <!-- 待办卡片 -->
+        <div class="widget col-6">
+          <div class="w-head">我的待办 <span class="more">更多 ›</span></div>
+          <div class="w-body">
+            <div class="todo-item"><span class="tag tag--danger">今日到期</span><span class="t-title"><b>采购申请</b> · 部门经理审批</span><span class="t-time">09:32</span></div>
+            <div class="todo-item"><span class="tag tag--warning">已催办2次</span><span class="t-title"><b>服务器采购审批</b> · 发起人 李四</span><span class="t-time">昨天</span></div>
+            <div class="todo-item"><span class="tag tag--primary">流程</span><span class="t-title"><b>转正申请</b> · 王五</span><span class="t-time">11-27</span></div>
+            <div class="todo-item"><span class="tag tag--primary">问卷</span><span class="t-title"><b>2026 年度员工满意度调查</b>（截止 12-05）</span><span class="t-time">11-25</span></div>
+            <div class="todo-item"><span class="tag tag--info">抄送</span><span class="t-title"><b>用章申请</b> · 赵六</span><span class="t-time">11-25</span></div>
+          </div>
+        </div>
+        <!-- 数据统计 -->
+        <div class="widget col-3">
+          <div class="w-head">本月概览</div>
+          <div class="w-body" style="display:flex; justify-content:space-around; text-align:center; padding-top:20px;">
+            <div><div class="stat-num">23</div><div class="stat-label">发起</div></div>
+            <div><div class="stat-num" style="color:var(--success)">18</div><div class="stat-label">办结</div></div>
+            <div><div class="stat-num" style="color:var(--warning)">5</div><div class="stat-label">进行中</div></div>
+          </div>
+        </div>
+        <!-- 快捷入口 -->
+        <div class="widget col-3">
+          <div class="w-head">快捷入口</div>
+          <div class="w-body">
+            <div class="quick-grid">
+              <div class="quick-item"><div class="qi">📋</div>发起流程</div>
+              <div class="quick-item"><div class="qi">👥</div>通讯录</div>
+              <div class="quick-item"><div class="qi">📨</div>发消息</div>
+              <div class="quick-item"><div class="qi">🧾</div>问卷</div>
+            </div>
+          </div>
+        </div>
+        <!-- 常用流程 -->
+        <div class="widget col-4">
+          <div class="w-head">常用流程</div>
+          <div class="w-body">
+            <div class="todo-item"><span class="t-title">采购申请</span><button class="btn btn-sm btn-primary">发起</button></div>
+            <div class="todo-item"><span class="t-title">用章申请</span><button class="btn btn-sm btn-primary">发起</button></div>
+            <div class="todo-item"><span class="t-title">请假申请</span><button class="btn btn-sm btn-primary">发起</button></div>
+            <div class="todo-item"><span class="t-title">设备领用</span><button class="btn btn-sm btn-primary">发起</button></div>
+          </div>
+        </div>
+        <!-- 公告 -->
+        <div class="widget col-4">
+          <div class="w-head">公告栏</div>
+          <div class="w-body">
+            <div class="todo-item"><span class="t-title">12 月社保基数调整通知</span><span class="t-time">11-28</span></div>
+            <div class="todo-item"><span class="t-title">关于年度信息安全培训的通知</span><span class="t-time">11-26</span></div>
+            <div class="todo-item"><span class="t-title">平台 V1.0 上线安排</span><span class="t-time">11-20</span></div>
+          </div>
+        </div>
+        <!-- 部门通讯录 -->
+        <div class="widget col-4">
+          <div class="w-head">部门通讯录 <span class="more">技术部 ›</span></div>
+          <div class="w-body">
+            <div class="todo-item"><span class="avatar" style="width:26px;height:26px;font-size:12px;">李</span><span class="t-title">李四<br><span class="muted" style="font-size:11px;">li si 00000002 · 后端开发</span></span><span class="t-time">138****2233</span></div>
+            <div class="todo-item"><span class="avatar" style="width:26px;height:26px;font-size:12px;">王</span><span class="t-title">王五<br><span class="muted" style="font-size:11px;">wang wu 00000003 · 前端开发</span></span><span class="t-time">137****5566</span></div>
+            <div class="todo-item"><span class="avatar" style="width:26px;height:26px;font-size:12px;">赵</span><span class="t-title">赵六<br><span class="muted" style="font-size:11px;">z00000004 · 测试工程师</span></span><span class="t-time">136****7788</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════ 状态2：工作台·编辑态 ═══════ -->
+      <div class="proto-note">
+<b>页面 2 · 工作台（编辑态）</b>　点击【编辑布局】后：① 顶部出现编辑工具条（组件市场入口、保存/取消/恢复默认）；② 所有组件出现虚线边框与右上操作钮（⚙ 配置 / ✕ 移除）；③ 支持拖拽移动与边缘拖拽缩放（栅格对齐）；④ 【添加组件】打开右侧组件市场抽屉；⑤ 未保存离开页面提示。
+</div>
+
+      <div class="card" style="background: var(--primary-light); border: 1px solid #BFDBFE; display:flex; align-items:center; justify-content:space-between;">
+        <div class="flex">
+          <span class="tag tag--primary">编辑模式</span>
+          <span class="muted" style="font-size:13px;">拖拽组件调整位置，边缘缩放大小；当前布局：常用</span>
+        </div>
+        <div class="btn-group">
+          <button class="btn">＋ 添加组件</button>
+          <button class="btn">恢复默认</button>
+          <button class="btn">取消</button>
+          <button class="btn btn-primary">保存布局</button>
+        </div>
+      </div>
+
+      <div class="grid-demo" style="background-image: repeating-linear-gradient(90deg, rgba(37,99,235,.05) 0 11.6%, transparent 11.6% 12.5%);">
+        <div class="widget col-6 editing">
+          <div class="w-ops"><span>⚙</span><span>✕</span></div>
+          <div class="w-head">我的待办</div>
+          <div class="w-body" style="color:var(--text-3); text-align:center; padding:30px 0;">组件内容（拖拽移动 / 边缘缩放）</div>
+        </div>
+        <div class="widget col-3 editing">
+          <div class="w-ops"><span>⚙</span><span>✕</span></div>
+          <div class="w-head">本月概览</div>
+          <div class="w-body" style="color:var(--text-3); text-align:center; padding:30px 0;">组件内容</div>
+        </div>
+        <div class="widget col-3 editing" style="min-height:140px; display:flex; align-items:center; justify-content:center; color:var(--text-3); background:#FAFBFC;">
+          ＋ 拖入新组件
+        </div>
+      </div>
+
+      <!-- 组件市场抽屉 -->
+      <div class="proto-note" style="margin-top:24px;">
+<b>组件市场抽屉（编辑态下点击【添加组件】）</b>　组件按分类分组；每个组件显示名称与缩略示意，点击即加入画布；已注册组件由平台统一维护（portal_component 表）。
+</div>
+      <div class="demo-overlay drawer-host">
+        <div class="drawer-mock" style="min-height:auto;">
+          <div class="dialog-header"><span>添加组件</span><span class="close">✕</span></div>
+          <div class="dialog-body">
+            <div class="tabs" style="margin-bottom:10px;">
+              <div class="tab active">全部</div><div class="tab">协同</div><div class="tab">数据</div><div class="tab">组织</div>
+            </div>
+            <div class="desc" style="border:1px solid var(--border-light); border-radius:6px;">
+              <tr><th>组件</th><th>分类</th><th></th></tr>
+              <tr><td>我的待办</td><td>协同</td><td><button class="btn btn-sm btn-primary">添加</button></td></tr>
+              <tr><td>本月概览</td><td>数据</td><td><button class="btn btn-sm btn-primary">添加</button></td></tr>
+              <tr><td>快捷入口</td><td>协同</td><td><button class="btn btn-sm" disabled>已添加</button></td></tr>
+              <tr><td>常用流程</td><td>协同</td><td><button class="btn btn-sm" disabled>已添加</button></td></tr>
+              <tr><td>公告栏</td><td>协同</td><td><button class="btn btn-sm" disabled>已添加</button></td></tr>
+              <tr><td>部门通讯录</td><td>组织</td><td><button class="btn btn-sm btn-primary">添加</button></td></tr>
+              <tr><td>我的申请</td><td>数据</td><td><button class="btn btn-sm btn-primary">添加</button></td></tr>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════ 状态3：默认模板选择 ═══════ -->
+      <div class="proto-note" style="margin-top:24px;">
+<b>页面 3 · 默认模板选择</b>　首次登录（无个人布局）或点击【恢复默认】时出现：按<b>功能</b>、按<b>角色</b>、按<b>岗位</b>三套模板；卡片为布局缩略示意；应用后仍可进入编辑态个性化调整；角色模板由管理员在 portal_template 维护。
+</div>
+      <div class="card">
+        <div class="card-title">选择默认布局模板 <span class="sub">应用后可在编辑模式中继续调整</span></div>
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:14px;">
+          <div class="card" style="margin:0; border:2px solid var(--primary); cursor:pointer;">
+            <div class="flex-between mb8"><b>按功能</b><span class="tag tag--primary">推荐给 HR / 管理员</span></div>
+            <div style="display:grid; grid-template-columns:2fr 1fr; gap:4px; font-size:11px; color:var(--text-3);">
+              <div style="border:1px dashed var(--border); border-radius:4px; padding:14px 6px; text-align:center;">员工查询 / 换号待办</div>
+              <div style="border:1px dashed var(--border); border-radius:4px; padding:14px 6px; text-align:center;">导入导出</div>
+              <div style="border:1px dashed var(--border); border-radius:4px; padding:14px 6px; text-align:center; grid-column:span 2;">公告 / 快捷入口</div>
+            </div>
+            <button class="btn btn-primary mt8" style="width:100%; justify-content:center;">应用此模板</button>
+          </div>
+          <div class="card" style="margin:0; cursor:pointer;">
+            <div class="flex-between mb8"><b>按角色</b><span class="tag tag--success">当前角色默认</span></div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px; font-size:11px; color:var(--text-3);">
+              <div style="border:1px dashed var(--border); border-radius:4px; padding:14px 6px; text-align:center;">我的待办</div>
+              <div style="border:1px dashed var(--border); border-radius:4px; padding:14px 6px; text-align:center;">本月概览</div>
+              <div style="border:1px dashed var(--border); border-radius:4px; padding:14px 6px; text-align:center; grid-column:span 2;">常用流程 / 公告</div>
+            </div>
+            <button class="btn mt8" style="width:100%; justify-content:center;">应用此模板</button>
+          </div>
+          <div class="card" style="margin:0; cursor:pointer;">
+            <div class="flex-between mb8"><b>按岗位</b><span class="tag tag--warning">岗位维度</span></div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px; font-size:11px; color:var(--text-3);">
+              <div style="border:1px dashed var(--border); border-radius:4px; padding:14px 6px; text-align:center;">岗位相关待办</div>
+              <div style="border:1px dashed var(--border); border-radius:4px; padding:14px 6px; text-align:center;">部门通讯录</div>
+              <div style="border:1px dashed var(--border); border-radius:4px; padding:14px 6px; text-align:center; grid-column:span 2;">快捷入口 / 公告</div>
+            </div>
+            <button class="btn mt8" style="width:100%; justify-content:center;">应用此模板</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</body>
+</html>

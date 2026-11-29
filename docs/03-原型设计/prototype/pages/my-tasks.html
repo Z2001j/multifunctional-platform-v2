@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>待办中心 · 功能平台原型</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="logo"><span class="logo-mark">▣</span> 功能平台</div>
+    <nav class="menu">
+      <div class="menu-item"><span class="icon">🏠</span> 工作台</div>
+      <div class="menu-item active"><span class="icon">✅</span> 待办中心</div>
+      <div class="menu-item sub active">待办 <span class="tag tag--danger" style="margin-left:auto;">5</span></div>
+      <div class="menu-item sub">已办</div>
+      <div class="menu-item sub">我发起的</div>
+      <div class="menu-item sub">抄送我的</div>
+      <div class="menu-group">管理</div>
+      <div class="menu-item"><span class="icon">👤</span> 人员管理</div>
+      <div class="menu-item"><span class="icon">🏢</span> 部门管理</div>
+      <div class="menu-item"><span class="icon">📋</span> 流程管理</div>
+      <div class="menu-item"><span class="icon">⚙️</span> 系统管理</div>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <span class="crumb"><b>待办中心</b></span>
+      <span class="spacer"></span>
+      <input class="input global-search" placeholder="搜索：姓名 / 工号 / 流程单">
+      <div class="top-icon">🔔<span class="badge">12</span></div>
+      <div class="user-chip">
+        <span class="avatar">张</span>
+        <span><div class="u-name">张三</div><div class="u-no">zhang san 00000001</div></span>
+      </div>
+    </header>
+
+    <div class="page">
+
+      <!-- ═══════ 状态1：待办中心 · 待办 Tab ═══════ -->
+      <div class="proto-note">
+<b>页面 36 · 待办中心（待办 Tab）</b>　四个子项以页内 Tab 表达（侧边栏同步高亮）。① 列表列：任务标题+来源流程、发起人（长工号）、到达时间、时限、催办次数、操作；② 时限规则：<b>今日到期标红</b>（tag--danger）、<b>已超时标橙</b>（tag--warning）；③ 催办次数由催办消息触发累加（催办消息见消息中心 页面 40）；④ 点击【处理】进入审批处理页（页面 37）；⑤ 顶栏铃铛为消息未读数，与本页待办数相互独立、均与消息中心联动。
+</div>
+
+      <div class="page-head">
+        <div class="page-title">待办中心</div>
+        <div class="btn-group">
+          <input class="input" style="width:200px;" placeholder="搜索任务标题 / 发起人">
+          <select class="select" style="width:130px;"><option>全部来源流程</option><option>采购申请</option><option>用章申请</option><option>问卷</option></select>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="tabs">
+          <div class="tab active">待办 <span class="count">5</span></div>
+          <div class="tab">已办</div>
+          <div class="tab">我发起的</div>
+          <div class="tab">抄送我的</div>
+        </div>
+        <div class="table-fix">
+          <table class="table">
+            <thead>
+              <tr><th>任务标题</th><th>发起人</th><th>到达时间</th><th>时限</th><th>催办</th><th class="ops">操作</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><div class="flex"><span class="tag tag--primary">采购申请 v3</span><b>服务器采购审批</b></div></td>
+                <td>李四 <span class="muted mono">li si 00000002</span></td>
+                <td class="muted">11-28 16:40</td>
+                <td><span class="tag tag--warning">已超时</span> 11-28 18:00</td>
+                <td><b class="hl">2</b> 次</td>
+                <td class="ops"><button class="btn btn-sm btn-primary">处理</button> <button class="btn btn-text">详情</button></td>
+              </tr>
+              <tr>
+                <td><div class="flex"><span class="tag tag--primary">采购申请</span><b>采购申请-部门经理审批</b></div></td>
+                <td>王五 <span class="muted mono">wang wu 00000003</span></td>
+                <td class="muted">11-29 09:32</td>
+                <td><span class="tag tag--danger">今日到期</span> 今日 18:00</td>
+                <td>0 次</td>
+                <td class="ops"><button class="btn btn-sm btn-primary">处理</button> <button class="btn btn-text">详情</button></td>
+              </tr>
+              <tr>
+                <td><div class="flex"><span class="tag tag--success">转正申请</span><b>转正申请-部门负责人审批</b></div></td>
+                <td>王五 <span class="muted mono">wang wu 00000003</span></td>
+                <td class="muted">11-27 14:00</td>
+                <td><span class="muted">12-02 18:00</span></td>
+                <td>0 次</td>
+                <td class="ops"><button class="btn btn-sm btn-primary">处理</button> <button class="btn btn-text">详情</button></td>
+              </tr>
+              <tr>
+                <td><div class="flex"><span class="tag tag--warning">问卷</span><b>2026年度员工满意度调查（填写）</b></div></td>
+                <td>张三 <span class="muted mono">zhang san 00000001</span></td>
+                <td class="muted">11-25 10:00</td>
+                <td><span class="muted">截止 12-05 18:00</span></td>
+                <td>催填 1 次</td>
+                <td class="ops"><button class="btn btn-sm btn-primary">处理</button> <button class="btn btn-text">详情</button></td>
+              </tr>
+              <tr>
+                <td><div class="flex"><span class="tag tag--info">抄送</span><b>用章申请-部门审批（抄送示意）</b></div></td>
+                <td>赵六 <span class="muted mono">z00000004</span></td>
+                <td class="muted">11-25 09:15</td>
+                <td class="muted">—</td>
+                <td class="muted">—</td>
+                <td class="ops"><button class="btn btn-text">详情</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <span>共 5 条</span>
+          <select class="select" style="width:96px; height:28px;"><option>10 条/页</option><option>20 条/页</option></select>
+          <span class="page-btn">«</span>
+          <span class="page-btn active">1</span>
+          <span class="page-btn">»</span>
+        </div>
+      </div>
+
+      <!-- ═══════ 状态2：已办 Tab ═══════ -->
+      <div class="proto-note">
+<b>页面 36 · 待办中心（已办 Tab）</b>　我处理过的任务及处理结果（FR-RUN-02）：动作以 tag 区分（<span class="tag tag--success">同意</span> / <span class="tag tag--danger">驳回</span>），展示处理意见摘要与处理时间；点击【查看详情】进入实例详情只读视图（流程快照，见 页面 35）。
+</div>
+
+      <div class="card">
+        <div class="tabs">
+          <div class="tab">待办 <span class="count">5</span></div>
+          <div class="tab active">已办</div>
+          <div class="tab">我发起的</div>
+          <div class="tab">抄送我的</div>
+        </div>
+        <div class="table-fix">
+          <table class="table">
+            <thead>
+              <tr><th>任务标题</th><th>来源流程</th><th>我的动作</th><th>处理意见摘要</th><th>处理时间</th><th class="ops">操作</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>服务器采购审批</b></td>
+                <td><span class="tag tag--primary">采购申请 v3</span></td>
+                <td><span class="tag tag--success">同意</span></td>
+                <td class="muted">预算在年度计划内，同意采购</td>
+                <td class="muted">11-28 17:12</td>
+                <td class="ops"><button class="btn btn-text">查看详情</button></td>
+              </tr>
+              <tr>
+                <td><b>用章申请-部门审批</b></td>
+                <td><span class="tag tag--primary">用章申请</span></td>
+                <td><span class="tag tag--success">同意</span></td>
+                <td class="muted">用章事由已确认，同意</td>
+                <td class="muted">11-26 10:05</td>
+                <td class="ops"><button class="btn btn-text">查看详情</button></td>
+              </tr>
+              <tr>
+                <td><b>请假申请-部门经理审批</b></td>
+                <td><span class="tag tag--primary">请假申请</span></td>
+                <td><span class="tag tag--danger">驳回</span></td>
+                <td class="muted">与版本发布窗口冲突，建议调整日期</td>
+                <td class="muted">11-24 14:30</td>
+                <td class="ops"><button class="btn btn-text">查看详情</button></td>
+              </tr>
+              <tr>
+                <td><b>设备领用-IT 审批</b></td>
+                <td><span class="tag tag--primary">设备领用</span></td>
+                <td><span class="tag tag--success">同意</span></td>
+                <td class="muted">已核对资产库存，同意领用</td>
+                <td class="muted">11-21 11:40</td>
+                <td class="ops"><button class="btn btn-text">查看详情</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <span>共 23 条</span>
+          <span class="page-btn">«</span>
+          <span class="page-btn active">1</span>
+          <span class="page-btn">2</span>
+          <span class="page-btn">3</span>
+          <span class="page-btn">»</span>
+        </div>
+      </div>
+
+      <!-- ═══════ 状态3：我发起的 Tab ═══════ -->
+      <div class="proto-note">
+<b>页面 36 · 待办中心（我发起的 Tab）</b>　我创建的实例（FR-RUN-03），操作：查看进度 / 催办 / 撤回 / 撤单。① <b>撤回</b>：仅下一节点尚未处理时可取回；示例第 1 行已流转到「财务审批」（部门经理已处理），撤回按钮置灰并提示「下一节点已处理，不可撤回」（悬停 tooltip）；② <b>撤单</b>为作废整个实例（btn-plain-danger，需权限并记录作废原因）；③ <b>催办</b>向当前节点处理人发送催办消息并累加催办次数；④ 已办结/已撤单实例仅可查看进度。
+</div>
+
+      <div class="card">
+        <div class="tabs">
+          <div class="tab">待办 <span class="count">5</span></div>
+          <div class="tab">已办</div>
+          <div class="tab active">我发起的</div>
+          <div class="tab">抄送我的</div>
+        </div>
+        <div class="table-fix">
+          <table class="table">
+            <thead>
+              <tr><th>标题</th><th>流程</th><th>当前节点</th><th>状态</th><th>发起时间</th><th class="ops">操作</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>服务器采购申请</b></td>
+                <td><span class="tag tag--primary">采购申请 v3</span></td>
+                <td>财务审批</td>
+                <td><span class="tag tag--primary"><span class="dot dot--primary"></span>进行中</span></td>
+                <td class="muted">11-27 10:20</td>
+                <td class="ops">
+                  <button class="btn btn-text">查看进度</button>
+                  <button class="btn btn-text">催办</button>
+                  <button class="btn btn-text" disabled title="下一节点已处理，不可撤回">撤回</button>
+                  <button class="btn btn-sm btn-plain-danger">撤单</button>
+                </td>
+              </tr>
+              <tr>
+                <td><b>12月团建用品采购</b></td>
+                <td><span class="tag tag--primary">采购申请 v3</span></td>
+                <td>部门经理审批</td>
+                <td><span class="tag tag--primary"><span class="dot dot--primary"></span>进行中</span></td>
+                <td class="muted">11-29 09:10</td>
+                <td class="ops">
+                  <button class="btn btn-text">查看进度</button>
+                  <button class="btn btn-text">催办</button>
+                  <button class="btn btn-text" title="下一节点尚未处理，可撤回">撤回</button>
+                  <button class="btn btn-sm btn-plain-danger">撤单</button>
+                </td>
+              </tr>
+              <tr>
+                <td><b>用章申请-合同章</b></td>
+                <td><span class="tag tag--primary">用章申请 v2</span></td>
+                <td class="muted">—</td>
+                <td><span class="tag tag--success">已办结</span></td>
+                <td class="muted">11-18 09:00</td>
+                <td class="ops">
+                  <button class="btn btn-text">查看进度</button>
+                  <button class="btn btn-text" disabled title="流程已办结">催办</button>
+                  <button class="btn btn-text" disabled title="流程已办结">撤回</button>
+                  <button class="btn btn-sm btn-plain-danger" disabled title="流程已办结">撤单</button>
+                </td>
+              </tr>
+              <tr>
+                <td><b>技术部季度汇报收集</b></td>
+                <td><span class="tag tag--info">手动发起</span></td>
+                <td class="muted">—</td>
+                <td><span class="tag tag--info">已撤单</span></td>
+                <td class="muted">11-15 15:30</td>
+                <td class="ops">
+                  <button class="btn btn-text">查看进度</button>
+                  <button class="btn btn-text" disabled title="实例已撤单">催办</button>
+                  <button class="btn btn-text" disabled title="实例已撤单">撤回</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <span>共 12 条</span>
+          <span class="page-btn">«</span>
+          <span class="page-btn active">1</span>
+          <span class="page-btn">2</span>
+          <span class="page-btn">»</span>
+        </div>
+      </div>
+
+      <!-- ═══════ 状态4：审批处理页 ═══════ -->
+      <div class="proto-note">
+<b>页面 37 · 审批处理页</b>　在待办列表点击【处理】进入（独立页面，面包屑变化）。① 顶部任务头卡：任务标题 / 来源流程版本 / 发起人 / 当前节点 / 时限 / 催办次数；② 表单按<b>节点字段权限</b>渲染（FR-WF-12）：「申请金额」对当前用户配置为可编辑（edit），其余只读；③ <b>底部按钮区 sticky</b>：按钮由接口返回快照决定（服务端校验按钮权限 + 字段编辑权限，FR-WF-11），前端仅渲染快照；④ 右侧审批轨迹时间线（发起 → 当前 → 待办节点）；⑤ 处理意见：同意建议填写、驳回必填。
+</div>
+
+      <div class="breadcrumb"><b>待办中心</b> / 审批处理 · 服务器采购审批</div>
+
+      <!-- 任务头卡 -->
+      <div class="card">
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:14px 24px;">
+          <div><div class="stat-label">任务标题</div><div style="font-weight:600; margin-top:2px;">服务器采购审批</div></div>
+          <div><div class="stat-label">来源流程</div><div style="margin-top:2px;"><span class="tag tag--primary">采购申请 v3</span></div></div>
+          <div><div class="stat-label">发起人</div><div style="margin-top:2px;">张三 <span class="muted mono">zhang san 00000001</span></div></div>
+          <div><div class="stat-label">当前节点</div><div style="margin-top:2px;"><span class="tag tag--primary">部门经理审批</span></div></div>
+          <div><div class="stat-label">处理时限</div><div style="margin-top:2px;"><span class="tag tag--danger">今日到期</span> 2026-11-29 18:00</div></div>
+          <div><div class="stat-label">催办次数</div><div style="margin-top:2px;">0 次</div></div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:16px; align-items:flex-start;">
+        <!-- 左：表单 + 处理意见 + 按钮区 -->
+        <div style="flex:1.7; min-width:0;">
+          <div class="card">
+            <div class="card-title">表单信息 <span class="sub">按当前节点字段权限渲染（服务端裁剪后返回）</span></div>
+            <table class="desc">
+              <tr>
+                <th>申请标题</th>
+                <td>服务器采购</td>
+                <th>申请金额</th>
+                <td>
+                  <div class="flex"><span class="muted">¥</span><input class="input" style="width:140px;" value="8,000"><span class="tag tag--success">可编辑</span></div>
+                  <div class="form-tip mt8">字段权限 edit：当前节点允许编辑金额，提交时服务端校验并忽略无权字段</div>
+                </td>
+              </tr>
+              <tr>
+                <th>期望交付人</th>
+                <td>王五 <span class="muted mono">wang wu 00000003</span></td>
+                <th>附件</th>
+                <td>📄 服务器采购清单.xlsx（2.3 MB）　<a class="link">查看</a>　<a class="link">下载</a></td>
+              </tr>
+            </table>
+            <div class="section-title">处理意见 <span class="muted" style="font-weight:400;">（同意建议填写，驳回必填）</span></div>
+            <textarea class="textarea" style="min-height:72px;" placeholder="请输入处理意见，例如：预算在年度计划内，同意采购…"></textarea>
+          </div>
+
+          <!-- 底部按钮区（sticky） -->
+          <div style="position:sticky; bottom:0; z-index:20; background:#fff; border:1px solid var(--border); border-radius:6px; box-shadow:var(--shadow-lg); padding:10px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px;">
+            <span class="form-tip">按钮由接口返回快照决定（节点按钮配置 × 当前用户按钮权限，服务端下发）</span>
+            <div class="btn-group">
+              <button class="btn btn-success">✔ 同意</button>
+              <button class="btn btn-plain-danger">✕ 驳回</button>
+              <button class="btn">→ 转审</button>
+              <button class="btn">保存</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右：审批轨迹 -->
+        <div style="flex:1; min-width:0;">
+          <div class="card">
+            <div class="card-title">审批轨迹</div>
+            <div class="timeline">
+              <div class="tl-item ok">
+                <div class="tl-title">发起提交 <span class="tag tag--success" style="margin-left:4px;">已完成</span></div>
+                <div class="tl-meta">张三 <span class="mono">zhang san 00000001</span> · 11-27 10:20</div>
+                <div class="tl-body">提交采购申请，进入流程流转</div>
+              </div>
+              <div class="tl-item">
+                <div class="tl-title">部门经理审批 <span class="tag tag--primary" style="margin-left:4px;">当前节点 · 处理中</span> <span class="tag tag--danger" style="margin-left:4px;">今日到期</span></div>
+                <div class="tl-meta">处理人：张三 <span class="mono">zhang san 00000001</span> · 到达 11-29 09:32 · 时限 11-29 18:00</div>
+                <div class="tl-body">待处理：同意 / 驳回 / 转审 / 保存（按钮快照）</div>
+              </div>
+              <div class="tl-item">
+                <div class="tl-title" style="color:var(--text-2);">财务审批 <span class="tag tag--info" style="margin-left:4px;">待处理</span></div>
+                <div class="tl-meta" style="color:var(--text-3);">处理人：财务审批角色（条件匹配：金额 &gt; 5,000）</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════ 状态4 续：驳回对话框 ═══════ -->
+      <div class="proto-note" style="margin-top:24px;">
+<b>页面 37 · 驳回（选择退回目标）</b>　点击【驳回】弹出：必须选择退回目标——<b>上一节点 / 发起节点 / 指定节点</b>；指定节点时从流程节点下拉中选择；驳回必填处理意见；退回后任务重新出现在对应处理人的待办中，轨迹记录驳回路径。
+</div>
+      <div class="demo-overlay align-center">
+        <div class="dialog" style="width:480px;">
+          <div class="dialog-header"><span>驳回确认</span><span class="close">✕</span></div>
+          <div class="dialog-body">
+            <div class="alert alert-warning">⚠️ 驳回后流程退回所选节点重新处理，请在处理意见中说明驳回原因（必填）</div>
+            <div class="form-col">
+              <label class="radio"><span style="width:14px;height:14px;border:1.5px solid var(--primary);border-radius:50%;display:inline-block;flex-shrink:0;box-shadow:inset 0 0 0 3px #fff, inset 0 0 0 99px var(--primary);"></span> 退回<b>上一节点</b>（发起提交）</label>
+              <label class="radio"><span style="width:14px;height:14px;border:1.5px solid var(--text-3);border-radius:50%;display:inline-block;flex-shrink:0;"></span> 退回<b>发起节点</b>（发起人修改后重新提交）</label>
+              <label class="radio"><span style="width:14px;height:14px;border:1.5px solid var(--text-3);border-radius:50%;display:inline-block;flex-shrink:0;"></span> 退回<b>指定节点</b>　<select class="select" style="width:170px; height:28px;"><option>财务审批</option><option>部门经理审批</option><option>发起提交</option></select></label>
+            </div>
+          </div>
+          <div class="dialog-footer">
+            <button class="btn">取消</button>
+            <button class="btn btn-danger">确认驳回</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</body>
+</html>

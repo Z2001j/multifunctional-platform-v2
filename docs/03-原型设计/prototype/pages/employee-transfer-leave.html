@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>离职转岗 · 功能平台原型</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="logo"><span class="logo-mark">▣</span> 功能平台</div>
+    <nav class="menu">
+      <div class="menu-item"><span class="icon">🏠</span> 工作台</div>
+      <div class="menu-item"><span class="icon">✅</span> 待办中心</div>
+      <div class="menu-group">管理</div>
+      <div class="menu-item active"><span class="icon">👤</span> 人员管理</div>
+      <div class="menu-item sub">员工管理</div>
+      <div class="menu-item sub">换工号管理</div>
+      <div class="menu-item sub active">离职转岗</div>
+      <div class="menu-item sub">导入导出</div>
+      <div class="menu-item"><span class="icon">🏢</span> 部门管理</div>
+      <div class="menu-item"><span class="icon">📋</span> 流程管理</div>
+      <div class="menu-item"><span class="icon">⚙️</span> 系统管理</div>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <span class="crumb">人员管理 / <b>离职转岗</b></span>
+      <span class="spacer"></span>
+      <input class="input global-search" placeholder="搜索：姓名 / 工号 / 流程单">
+      <div class="top-icon">🔔<span class="badge">8</span></div>
+      <div class="user-chip">
+        <span class="avatar">张</span>
+        <span><div class="u-name">张三</div><div class="u-no">zhang san 00000001</div></span>
+      </div>
+    </header>
+
+    <div class="page">
+
+      <!-- ═══════ 页面18：转岗/离职记录列表 ═══════ -->
+      <div class="proto-note">
+<b>页面 18 · 离职转岗记录</b>　两个 Tab：转岗记录 / 离职记录。转岗不影响工号与权限；离职员工存在未办结流程单时显示警示图标（悬停查看明细）。所有记录留痕不可删除。
+</div>
+      <div class="card">
+        <div class="tabs">
+          <div class="tab active">转岗记录（86）</div>
+          <div class="tab">离职记录（12）</div>
+        </div>
+        <div class="search-bar">
+          <div class="form-item"><label>关键字</label><input class="input" style="width:200px;" placeholder="姓名/工号"></div>
+          <div class="form-item"><label>时间范围</label><input class="input" style="width:200px;" value="2026-01-01 ~ 2026-11-29"></div>
+          <button class="btn btn-primary">查询</button><button class="btn">重置</button>
+        </div>
+        <table class="table">
+          <thead><tr><th>员工</th><th>原部门/岗位</th><th>新部门/岗位</th><th>生效日期</th><th>操作人</th><th>时间</th></tr></thead>
+          <tbody>
+            <tr><td class="strong">李四<br><span class="mono muted" style="font-size:11px;">li si 00000002</span></td><td>技术部 / 前端组 · 前端开发</td><td>技术部 / 后端组 · <b>后端开发</b></td><td>2026-11-01</td><td>张三（zhang san 00000001）</td><td>2026-10-28 11:02</td></tr>
+            <tr><td class="strong">王五<br><span class="mono muted" style="font-size:11px;">wang wu 00000003</span></td><td>技术部 / 后端组 · 测试工程师</td><td>技术部 / 前端组 · <b>前端开发</b></td><td>2026-09-15</td><td>张三（zhang san 00000001）</td><td>2026-09-10 16:45</td></tr>
+            <tr><td class="strong">赵六<br><span class="mono muted" style="font-size:11px;">z00000004</span></td><td>产品部 · 产品助理</td><td>技术部 / 平台组 · <b>测试工程师</b></td><td>2024-08-05</td><td>张三（zhang san 00000001）</td><td>2024-08-01 09:30</td></tr>
+          </tbody>
+        </table>
+        <div class="pagination"><span>共 86 条</span><button class="page-btn">‹</button><button class="page-btn active">1</button><button class="page-btn">2</button><button class="page-btn">›</button></div>
+      </div>
+
+      <!-- ═══════ 页面19：转岗对话框 ═══════ -->
+      <div class="proto-note">
+<b>页面 19 · 转岗对话框</b>　① 原部门/岗位只读展示；② 新部门用部门树选择、新岗位为字典下拉；③ 生效日期默认当天；④ 转岗<b>不影响工号与权限</b>，仅记录部门/岗位变更历史。
+</div>
+      <div class="demo-overlay align-center">
+        <div class="dialog">
+          <div class="dialog-header"><span>员工转岗 · 李四</span><span class="close">✕</span></div>
+          <div class="dialog-body">
+            <table class="desc mb16">
+              <tr><th>员工</th><td>李四（li si 00000002）　平台人员ID <span class="mono">10000000002</span></td></tr>
+              <tr><th>原部门 / 岗位</th><td class="muted">技术部 / 前端组 · 前端开发（只读）</td></tr>
+            </table>
+            <div class="form-col">
+              <div class="form-item required"><label>新部门</label>
+                <div class="card" style="margin:0; padding:10px; box-shadow:none; border:1px solid var(--border);">
+                  <div class="tree">
+                    <div class="tree-item"><span class="caret">▾</span> 总公司</div>
+                    <div class="tree-children">
+                      <div class="tree-item"><span class="caret">▾</span> 技术部</div>
+                      <div class="tree-children">
+                        <div class="tree-item"><span class="caret">▸</span> 平台组</div>
+                        <div class="tree-item active"><span class="caret">▸</span> 后端组</div>
+                        <div class="tree-item"><span class="caret">▸</span> 前端组</div>
+                      </div>
+                      <div class="tree-item"><span class="caret">▸</span> 产品部</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-item required"><label>新岗位</label><select class="select"><option>后端开发</option><option>测试工程师</option><option>前端开发</option></select></div>
+                <div class="form-item required"><label>生效日期</label><input class="input" value="2026-12-01"></div>
+              </div>
+              <div class="form-item"><label>备注</label><input class="input" placeholder="选填"></div>
+              <div class="alert alert-info">ℹ️ 转岗仅变更部门与岗位，工号、登录账号与权限保持不变；变更将记录到转岗历史。</div>
+            </div>
+          </div>
+          <div class="dialog-footer"><button class="btn">取消</button><button class="btn btn-primary">确认转岗</button></div>
+        </div>
+      </div>
+
+      <!-- ═══════ 页面20：离职处理对话框 ═══════ -->
+      <div class="proto-note">
+<b>页面 20 · 离职处理对话框</b>　① 离职日期与原因必填；② 若存在未办结流程单，强制先选择处理方式（<b>转交</b>给指定人员 / <b>终止</b>流程单）；③ 提交后二次确认（见页面 21）；④ 离职后账号立即停用、档案保留、可撤销恢复在职。
+</div>
+      <div class="demo-overlay align-center">
+        <div class="dialog">
+          <div class="dialog-header"><span>离职处理 · 孙十</span><span class="close">✕</span></div>
+          <div class="dialog-body">
+            <table class="desc mb16">
+              <tr><th>员工</th><td>孙十（s00000004）　技术部 / 平台组 · 后端开发　<span class="tag tag--success">在职</span></td></tr>
+            </table>
+            <div class="form-col">
+              <div class="form-row">
+                <div class="form-item required"><label>离职日期</label><input class="input" value="2026-12-15"></div>
+                <div class="form-item required"><label>离职原因</label><select class="select"><option>个人原因</option><option>合同到期</option><option>组织调整</option></select></div>
+              </div>
+              <div class="form-item"><label>备注</label><textarea class="textarea" placeholder="选填"></textarea></div>
+              <div class="alert alert-warning">⚠️ 该员工存在 <b>2</b> 个未办结流程单，需选择处理方式：</div>
+              <div class="card" style="box-shadow:none; border:1px solid var(--border);">
+                <div class="flex mb8"><span class="box checked"></span><b>转交</b>　<select class="select" style="width:260px;"><option>转交给：李四（li si 00000002）</option><option>转交给：王五（wang wu 00000003）</option></select></div>
+                <div class="flex"><span class="box"></span><b>终止</b>　<span class="muted" style="font-size:12px;">作废其名下 2 个运行中流程单（PI20261101002、PI20261115031）</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="dialog-footer"><button class="btn">取消</button><button class="btn btn-danger">下一步（确认离职）</button></div>
+        </div>
+      </div>
+
+      <!-- ═══════ 页面21：离职二次确认 ═══════ -->
+      <div class="proto-note">
+<b>页面 21 · 离职二次确认</b>　不可逆操作使用「输入确认词」而非仅点击确认：输入 <span class="kbd">确认</span> 后按钮才可用。文案遵循 UX 规范句式：后果 + 不可逆提示 + 对象。
+</div>
+      <div class="demo-overlay align-center">
+        <div class="dialog" style="width:480px;">
+          <div class="dialog-header"><span>确认离职操作</span><span class="close">✕</span></div>
+          <div class="dialog-body">
+            <div class="alert alert-danger">
+              即将为 <b>孙十（s00000004）</b> 办理离职：<br>
+              · 登录账号立即停用，<b>不可再登录平台</b><br>
+              · 档案与历史数据保留，可由管理员撤销恢复在职<br>
+              · 名下 2 个未办结流程单将<b>转交给李四</b>
+            </div>
+            <div class="form-item required mt8"><label>请输入「确认」以继续</label><input class="input" value="确认"></div>
+          </div>
+          <div class="dialog-footer"><button class="btn">取消</button><button class="btn btn-danger">确认离职</button></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</body>
+</html>

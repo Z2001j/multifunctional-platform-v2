@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>功能平台 · 页面原型索引</title>
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .gal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .gal-card { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; display: block; color: var(--text-1); }
+  .gal-card:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); transition: all .15s; }
+  .gal-card h4 { font-size: 14px; margin-bottom: 6px; }
+  .gal-card p { font-size: 12px; color: var(--text-2); line-height: 1.7; }
+  .gal-card .files { font-size: 11px; color: var(--text-3); margin-top: 8px; font-family: Consolas, monospace; }
+</style>
+</head>
+<body>
+<div style="max-width: 1080px; margin: 0 auto; padding: 32px 20px;">
+
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px;">
+    <div>
+      <div style="font-size:22px; font-weight:700;">功能平台 · 页面原型</div>
+      <div class="muted" style="margin-top:4px;">15 个原型文件 · 48 个编号页面 · 71 个交互状态 · 中保真静态原型 · 纯 HTML/CSS，浏览器直接打开</div>
+    </div>
+    <a class="btn" href="../../README.md" style="height:34px;">📖 原型说明文档</a>
+  </div>
+  <div class="alert alert-info">评审建议：每个页面文件内自上而下为多个<b>状态/场景</b>（对话框打开态、向导各步骤等），黄色「原型说明」条标注触发条件与交互规则，与 <a href="../../04-UX交互设计/UX交互设计规范.md">UX 交互规范</a> 对照阅读。</div>
+
+  <div class="section-title">通用</div>
+  <div class="gal-grid">
+    <a class="gal-card" href="pages/login.html"><h4>🔑 登录 / 强制改密</h4><p>短工号登录、错误反馈（不存在/密码错误/锁定）、首登强制改密</p><div class="files">login.html · 3 状态</div></a>
+    <a class="gal-card" href="pages/dashboard.html"><h4>🏠 工作台（自定义首页）</h4><p>查看态、编辑态（拖拽/组件市场）、按功能/角色/岗位默认模板</p><div class="files">dashboard.html · 4 状态</div></a>
+  </div>
+
+  <div class="section-title">人员管理（人事管理员/系统管理员）</div>
+  <div class="gal-grid">
+    <a class="gal-card" href="pages/employee-list.html"><h4>👤 员工列表 / 新增 / 详情 / 编辑</h4><p>长工号主展示、搜索筛选、新增抽屉与工号生成结果、详情（换号+转岗历史）</p><div class="files">employee-list.html · 6 状态</div></a>
+    <a class="gal-card" href="pages/employee-change-no.html"><h4>🔁 换工号管理</h4><p>换号记录列表、单个换号（预览+不可逆确认）、批量换号四步向导</p><div class="files">employee-change-no.html · 6 状态</div></a>
+    <a class="gal-card" href="pages/employee-transfer-leave.html"><h4>🔄 转岗 / 离职处理</h4><p>转岗记录、转岗对话框、离职处理（未办结流程提醒+二次确认）</p><div class="files">employee-transfer-leave.html · 4 状态</div></a>
+    <a class="gal-card" href="pages/employee-import.html"><h4>📥 导入导出</h4><p>员工导入向导（模板/上传/校验/预览/结果）、异步任务记录</p><div class="files">employee-import.html · 3 状态</div></a>
+  </div>
+
+  <div class="section-title">部门管理</div>
+  <div class="gal-grid">
+    <a class="gal-card" href="pages/department.html"><h4>🏢 部门结构 / 查询 / 导出</h4><p>左树右详情（≤8层校验）、成员/层级/管理层查询 Tab、新增编辑对话框</p><div class="files">department.html · 7 状态</div></a>
+  </div>
+
+  <div class="section-title">流程管理（流程管理员）</div>
+  <div class="gal-grid">
+    <a class="gal-card" href="pages/process-list.html"><h4>📋 流程定义列表</h4><p>状态/版本管理、发布校验清单、下线影响提示、版本历史</p><div class="files">process-list.html · 4 状态</div></a>
+    <a class="gal-card" href="pages/process-designer.html"><h4>🧩 流程设计器 / 表单设计器 / 元数据绑定</h4><p>画布+节点属性面板（处理人/按钮/消息/字段权限）、表单控件库、字段↔业务表映射</p><div class="files">process-designer.html · 5 状态</div></a>
+    <a class="gal-card" href="pages/process-instance.html"><h4>🗂 流程实例列表 / 实例详情</h4><p>全量实例监控、字段级权限裁剪展示对照、流转轨迹、催办/撤单</p><div class="files">process-instance.html · 3 状态</div></a>
+  </div>
+
+  <div class="section-title">待办中心与问卷（全员）</div>
+  <div class="gal-grid">
+    <a class="gal-card" href="pages/my-tasks.html"><h4>✅ 待办中心 / 审批处理页</h4><p>待办/已办/我发起的/抄送 Tab、审批处理页（意见+按钮+轨迹）、撤回置灰示例</p><div class="files">my-tasks.html · 5 状态</div></a>
+    <a class="gal-card" href="pages/survey.html"><h4>🧾 问卷管理</h4><p>发送向导（模板→人群→设置）、填写页、统计与导出</p><div class="files">survey.html · 6 状态</div></a>
+    <a class="gal-card" href="pages/message-center.html"><h4>🔔 消息中心</h4><p>未读/已读、全部已读、待办消息直达处理页、角标联动</p><div class="files">message-center.html · 3 状态</div></a>
+  </div>
+
+  <div class="section-title">系统管理与个人中心</div>
+  <div class="gal-grid">
+    <a class="gal-card" href="pages/system-admin.html"><h4>⚙️ 系统管理</h4><p>角色+权限树、群组（手动/规则）、字典、消息模板（${变量}）、操作日志</p><div class="files">system-admin.html · 10 状态</div></a>
+    <a class="gal-card" href="pages/profile.html"><h4>👤 个人中心</h4><p>个人信息（长短工号/部门岗位）、修改密码强度校验</p><div class="files">profile.html · 2 状态</div></a>
+  </div>
+
+  <div class="alert alert-warning" style="margin-top:24px;">⚠️ 安全红线提示：实例详情与审批页中「字段级权限」的效果由<b>服务端裁剪接口响应</b>实现（未授权字段不出现在返回 JSON 中），原型中的隐藏对照仅用于评审理解。</div>
+</div>
+</body>
+</html>

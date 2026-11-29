@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>流程定义 · 功能平台原型</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- 侧边栏：流程管理模块 -->
+  <aside class="sidebar">
+    <div class="logo"><span class="logo-mark">▣</span> 功能平台</div>
+    <nav class="menu">
+      <div class="menu-item"><span class="icon">🏠</span> 工作台</div>
+      <div class="menu-item"><span class="icon">✅</span> 待办中心</div>
+      <div class="menu-group">管理</div>
+      <div class="menu-item"><span class="icon">👤</span> 人员管理</div>
+      <div class="menu-item"><span class="icon">🏢</span> 部门管理</div>
+      <div class="menu-item active"><span class="icon">📋</span> 流程管理</div>
+      <div class="menu-item sub active">流程定义</div>
+      <div class="menu-item sub">流程实例</div>
+      <div class="menu-item"><span class="icon">⚙️</span> 系统管理</div>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <span class="crumb">流程管理 / <b>流程定义</b></span>
+      <span class="spacer"></span>
+      <input class="input global-search" placeholder="搜索：姓名 / 工号 / 流程单">
+      <div class="top-icon">🔔<span class="badge">8</span></div>
+      <div class="user-chip">
+        <span class="avatar">张</span>
+        <span><div class="u-name">张三</div><div class="u-no">zhang san 00000001</div></span>
+      </div>
+    </header>
+
+    <div class="page">
+
+      <!-- ═══════ 状态1：流程定义列表 ═══════ -->
+      <div class="proto-note">
+<b>页面 27 · 流程定义列表</b>　按名称 / key / 业务分类 / 状态（草稿、已发布、已下线）筛选（FR-WF-02）。① 操作随状态变化：<b>发布</b>仅草稿可用、<b>下线</b>仅已发布可用；② 已发布版本不可修改，「设计」对已发布/已下线版本为只读查看；③ 复制 = 以当前定义另存为新草稿；④ 「更多」含：删除（仅草稿）、导出 JSON、查看引用表单。
+</div>
+
+      <div class="card">
+        <div class="search-bar">
+          <div class="form-item"><label>流程名称</label><input class="input" style="width:180px;" placeholder="按名称模糊搜索"></div>
+          <div class="form-item"><label>流程标识 key</label><input class="input mono" style="width:170px;" placeholder="如 purchase_apply"></div>
+          <div class="form-item"><label>业务分类</label><select class="select" style="width:140px;"><option>全部分类</option><option>MANUAL（手动发起）</option><option>采购</option><option>问卷</option><option>其它</option></select></div>
+          <div class="form-item"><label>状态</label><select class="select" style="width:120px;"><option>全部状态</option><option>草稿</option><option>已发布</option><option>已下线</option></select></div>
+          <button class="btn btn-primary">查询</button>
+          <button class="btn">重置</button>
+        </div>
+
+        <div class="toolbar">
+          <div class="left">
+            <button class="btn btn-primary">＋ 新建流程定义</button>
+          </div>
+          <div class="right muted" style="font-size:12px;">共 5 个定义 · 已选 0 项</div>
+        </div>
+
+        <div class="table-fix">
+        <table class="table">
+          <thead><tr>
+            <th>图标</th><th>流程名称</th><th>流程标识 key</th><th>业务分类</th><th>当前版本</th><th>状态</th><th>节点数</th><th>更新时间</th><th class="ops">操作</th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <td style="font-size:16px;">🛒</td>
+              <td><span class="strong">采购申请</span></td>
+              <td class="mono">purchase_apply</td>
+              <td><span class="tag tag--primary">采购</span></td>
+              <td class="mono strong">v3</td>
+              <td><span class="tag tag--success"><span class="dot dot--success"></span>已发布</span></td>
+              <td>6</td>
+              <td>2026-11-20 10:05</td>
+              <td class="ops"><button class="btn-text">设计</button><button class="btn-text">复制</button><button class="btn-text danger">下线</button><button class="btn-text">版本历史</button><button class="btn-text gray">更多 ▾</button></td>
+            </tr>
+            <tr>
+              <td style="font-size:16px;">📌</td>
+              <td><span class="strong">用章申请</span></td>
+              <td class="mono">seal_apply</td>
+              <td><span class="tag tag--info">MANUAL</span></td>
+              <td class="mono strong">v1</td>
+              <td><span class="tag tag--success"><span class="dot dot--success"></span>已发布</span></td>
+              <td>3</td>
+              <td>2026-08-12 15:40</td>
+              <td class="ops"><button class="btn-text">设计</button><button class="btn-text">复制</button><button class="btn-text danger">下线</button><button class="btn-text">版本历史</button><button class="btn-text gray">更多 ▾</button></td>
+            </tr>
+            <tr>
+              <td style="font-size:16px;" class="muted">🔧</td>
+              <td><span class="strong muted">服务器报修</span></td>
+              <td class="mono">repair_apply</td>
+              <td><span class="tag tag--warning">其它</span></td>
+              <td class="mono strong">v2</td>
+              <td><span class="tag tag--warning"><span class="dot dot--warning"></span>已下线</span></td>
+              <td>4</td>
+              <td>2026-09-02 09:18</td>
+              <td class="ops"><button class="btn-text gray">设计（只读）</button><button class="btn-text">复制</button><button class="btn-text">版本历史</button><button class="btn-text gray">更多 ▾</button></td>
+            </tr>
+            <tr>
+              <td style="font-size:16px;">📝</td>
+              <td><span class="strong">年度满意度调查</span></td>
+              <td class="mono">survey_2026</td>
+              <td><span class="tag tag--success">问卷</span></td>
+              <td class="mono strong">v1</td>
+              <td><span class="tag tag--success"><span class="dot dot--success"></span>已发布</span></td>
+              <td>2</td>
+              <td>2026-11-25 11:30</td>
+              <td class="ops"><button class="btn-text">设计</button><button class="btn-text">复制</button><button class="btn-text danger">下线</button><button class="btn-text">版本历史</button><button class="btn-text gray">更多 ▾</button></td>
+            </tr>
+            <tr>
+              <td style="font-size:16px;">🏖️</td>
+              <td><span class="strong">请假申请</span></td>
+              <td class="mono">leave_apply</td>
+              <td><span class="tag tag--info">MANUAL</span></td>
+              <td class="mono strong">v0</td>
+              <td><span class="tag tag--info"><span class="dot dot--info"></span>草稿</span></td>
+              <td>5</td>
+              <td>2026-11-28 17:22</td>
+              <td class="ops"><button class="btn-text">设计</button><button class="btn-text">复制</button><button class="btn-sm btn-primary" style="margin:0 4px;">发布</button><button class="btn-text">版本历史</button><button class="btn-text gray">更多 ▾</button></td>
+            </tr>
+          </tbody>
+        </table>
+        </div>
+
+        <div class="pagination"><span>共 5 条</span><button class="page-btn">‹</button><button class="page-btn active">1</button><button class="page-btn">›</button><select class="select" style="width:88px; height:28px;"><option>20条/页</option><option>50条/页</option></select></div>
+      </div>
+
+      <!-- ═══════ 状态2：发布确认对话框 ═══════ -->
+      <div class="proto-note" style="margin-top:24px;">
+<b>页面 29 · 发布确认对话框</b>　点击「发布」（草稿）或设计器内【发布】触发。① 发布前执行<b>定义校验</b>，清单中<b>全部通过</b>后【确认发布】才可用；② 校验失败项可点击定位到画布中的问题节点（见 process-designer.html 状态5）；③ 确认发布后<b>生成新版本 v4</b>（示例：基于 v3 修改的草稿 v4 成为最新已发布版本，v3 自动转为历史版本）；④ <b>已发布版本不可修改</b>，再修改须先「以该版本另存新草稿」。
+</div>
+
+      <div class="demo-overlay align-center">
+        <div class="dialog wide">
+          <div class="dialog-header"><span>发布流程定义</span><span class="close">✕</span></div>
+          <div class="dialog-body">
+            <div class="desc" style="border:1px solid var(--border-light); border-radius:6px; margin-bottom:14px;">
+              <tr><th>定义名称</th><td><b>采购申请</b>（🛒）</td></tr>
+              <tr><th>流程标识 key</th><td class="mono">purchase_apply</td></tr>
+              <tr><th>待发布版本</th><td><span class="mono strong">v4</span>（草稿）<span class="muted" style="margin-left:8px;">发布后 v4 生效，当前已发布版本 v3 转为历史版本</span></td></tr>
+            </div>
+
+            <div class="section-title mt0">发布前校验清单（必须全部通过）</div>
+            <table class="table">
+              <thead><tr><th>校验项</th><th>结果</th><th class="ops">操作</th></tr></thead>
+              <tbody>
+                <tr><td>节点连通性（从开始节点到结束节点全部可达）</td><td><span class="tag tag--success">✓ 通过</span></td><td class="ops muted">—</td></tr>
+                <tr><td>至少存在一个审批节点</td><td><span class="tag tag--success">✓ 通过</span></td><td class="ops muted">—</td></tr>
+                <tr><td>节点「部门经理审批」表单已绑定（f_purchase）</td><td><span class="tag tag--success">✓ 通过</span></td><td class="ops muted">—</td></tr>
+                <tr><td>节点「财务审批」处理人已配置（角色 FINANCE）</td><td><span class="tag tag--success">✓ 通过</span></td><td class="ops muted">—</td></tr>
+                <tr><td>条件表达式可解析（<span class="mono">amount &gt; 5000</span>）</td><td><span class="tag tag--success">✓ 通过</span></td><td class="ops muted">—</td></tr>
+              </tbody>
+            </table>
+            <div class="alert alert-success" style="margin-top:12px;">✅ 5 项校验全部通过，可以发布。发布后立即生效：授权人员可发起新实例。</div>
+          </div>
+          <div class="dialog-footer">
+            <button class="btn">取消</button>
+            <button class="btn btn-primary">确认发布</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════ 状态3：下线确认对话框 ═══════ -->
+      <div class="proto-note" style="margin-top:24px;">
+<b>页面 29 · 下线确认对话框</b>　点击「下线」（仅<b>已发布</b>行显示）触发。① 下线后<b>停止新实例创建</b>；② <b>在途实例继续按原版本走完</b>，不受影响；③ 已下线版本可通过「复制」或「以该版本另存新草稿」重新启用；④ 防误操作：需手动输入「确认」二字后【确认下线】按钮才可用。
+</div>
+
+      <div class="demo-overlay align-center">
+        <div class="dialog">
+          <div class="dialog-header"><span>下线流程定义</span><span class="close">✕</span></div>
+          <div class="dialog-body">
+            <div class="desc" style="border:1px solid var(--border-light); border-radius:6px; margin-bottom:14px;">
+              <tr><th>定义名称</th><td><b>🛒 采购申请</b></td></tr>
+              <tr><th>流程标识 key</th><td class="mono">purchase_apply</td></tr>
+              <tr><th>当前版本</th><td><span class="mono strong">v3</span>（已发布）<span class="muted" style="margin-left:8px;">在途实例 12 个</span></td></tr>
+            </div>
+
+            <div class="alert alert-warning">⚠️ 下线影响说明：<br>① 立即<b>停止该流程的新实例创建</b>（业务模块调用创建接口将返回「流程已下线」）；<br>② <b>在途实例继续按 v3 版本走完</b>，待办与消息不受影响；<br>③ 下线后列表状态变为「已下线」，可随时以新草稿重新发布。</div>
+
+            <div class="form-item required">
+              <label>请输入「确认」以启用下线按钮</label>
+              <input class="input" placeholder="输入：确认">
+              <span class="form-tip">输入「确认」二字后，下方按钮方可点击</span>
+            </div>
+          </div>
+          <div class="dialog-footer">
+            <button class="btn">取消</button>
+            <button class="btn btn-danger" disabled>确认下线</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════ 状态4：版本历史对话框 ═══════ -->
+      <div class="proto-note" style="margin-top:24px;">
+<b>页面 28 · 版本历史对话框</b>　点击行内「版本历史」触发，展示该定义的全部版本。① 每个版本记录状态、发布人、发布时间与发布说明；② 「<b>查看画布快照</b>」以只读方式打开该版本发布时刻的设计器快照；③ 「<b>以该版本另存新草稿</b>」复制该版本内容为新草稿（版本号重新从 v0 计）后进入设计器修改——这是修改已发布版本的唯一途径。
+</div>
+
+      <div class="demo-overlay align-center">
+        <div class="dialog wide">
+          <div class="dialog-header"><span>版本历史 · 采购申请（purchase_apply）</span><span class="close">✕</span></div>
+          <div class="dialog-body">
+            <table class="table">
+              <thead><tr><th>版本</th><th>状态</th><th>发布人</th><th>发布时间</th><th>说明</th><th class="ops">操作</th></tr></thead>
+              <tbody>
+                <tr>
+                  <td class="mono strong">v4</td>
+                  <td><span class="tag tag--info">草稿</span></td>
+                  <td>张三（zhang san 00000001）</td>
+                  <td>2026-11-28 15:20</td>
+                  <td class="muted">调整财务审批条件表达式，金额阈值 5000 → 8000</td>
+                  <td class="ops"><button class="btn-text">查看画布快照</button><button class="btn-text">以该版本另存新草稿</button></td>
+                </tr>
+                <tr>
+                  <td class="mono strong">v3</td>
+                  <td><span class="tag tag--success">已发布</span></td>
+                  <td>李四（li si 00000002）</td>
+                  <td>2026-11-20 10:05</td>
+                  <td>新增「财务审批」节点（金额 &gt; 5000 分支），并配置元数据绑定</td>
+                  <td class="ops"><button class="btn-text">查看画布快照</button><button class="btn-text">以该版本另存新草稿</button></td>
+                </tr>
+                <tr>
+                  <td class="mono strong">v2</td>
+                  <td><span class="tag tag--warning">已下线</span></td>
+                  <td>李四（li si 00000002）</td>
+                  <td>2026-09-02 09:18</td>
+                  <td>采购清单改为附件控件必填</td>
+                  <td class="ops"><button class="btn-text">查看画布快照</button><button class="btn-text">以该版本另存新草稿</button></td>
+                </tr>
+                <tr>
+                  <td class="mono strong">v1</td>
+                  <td><span class="tag tag--warning">已下线</span></td>
+                  <td>王五（wang wu 00000003）</td>
+                  <td>2026-06-15 14:00</td>
+                  <td class="muted">初始版本</td>
+                  <td class="ops"><button class="btn-text">查看画布快照</button><button class="btn-text">以该版本另存新草稿</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="dialog-footer"><button class="btn">关闭</button></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</body>
+</html>

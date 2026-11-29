@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>系统管理 · 功能平台原型</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  /* 本页演示辅助样式（不影响共享 style.css）：树节点 hover 显示操作钮 */
+  .tree-item .node-ops { display: none; gap: 2px; margin-left: 4px; }
+  .tree-item:hover .node-ops { display: inline-flex; }
+  .tree-item.active .node-ops { display: inline-flex; }
+  .node-ops .btn-text { height: 20px; font-size: 12px; padding: 0 4px; }
+  .perm-code { font-size: 12px; color: var(--text-3); font-family: Consolas, Menlo, monospace; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="logo"><span class="logo-mark">▣</span> 功能平台</div>
+    <nav class="menu">
+      <div class="menu-item"><span class="icon">🏠</span> 工作台</div>
+      <div class="menu-item"><span class="icon">✅</span> 待办中心</div>
+      <div class="menu-group">管理</div>
+      <div class="menu-item"><span class="icon">👤</span> 人员管理</div>
+      <div class="menu-item"><span class="icon">🏢</span> 部门管理</div>
+      <div class="menu-item"><span class="icon">📋</span> 流程管理</div>
+      <div class="menu-item active"><span class="icon">⚙️</span> 系统管理</div>
+      <div class="menu-item sub active">角色管理</div>
+      <div class="menu-item sub">权限管理</div>
+      <div class="menu-item sub">群组管理</div>
+      <div class="menu-item sub">字典管理</div>
+      <div class="menu-item sub">消息模板</div>
+      <div class="menu-item sub">操作日志</div>
+      <div class="menu-item"><span class="icon">👤</span> 个人中心</div>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <span class="crumb"><b>系统管理</b></span>
+      <span class="spacer"></span>
+      <input class="input global-search" placeholder="搜索：姓名 / 工号 / 流程单">
+      <div class="top-icon">🔔<span class="badge">8</span></div>
+      <div class="user-chip">
+        <span class="avatar">张</span>
+        <span><div class="u-name">张三</div><div class="u-no">zhang san 00000001</div></span>
+      </div>
+    </header>
+
+    <div class="page">
+
+      <!-- 页内 Tab：六个子页，以下按 Tab 顺序纵向堆叠展示 -->
+      <div class="tabs">
+        <div class="tab active">角色管理</div>
+        <div class="tab">权限管理</div>
+        <div class="tab">群组管理</div>
+        <div class="tab">字典管理</div>
+        <div class="tab">消息模板</div>
+        <div class="tab">操作日志</div>
+      </div>
+
+      <!-- ═══════ 区块 1：页面 41 角色管理 ═══════ -->
+      <div class="proto-note">
+<b>页面 41 · 角色管理</b>　角色增删改查（FR-SYS-01）。行操作：<b>分配用户</b>（打开人员选择对话框）/ <b>绑定权限</b>（打开权限树勾选对话框）/ 编辑；角色停用后关联用户失去对应权限；删除角色前校验是否仍有用户（示意图中「审计员」已停用）。两个对话框见下方。
+</div>
+      <div class="card">
+        <div class="card-title"><span>角色管理</span><span class="sub">角色编码全局唯一</span></div>
+        <div class="toolbar">
+          <div class="left"><button class="btn btn-primary btn-sm">＋ 新增角色</button></div>
+          <div class="right">
+            <input class="input" placeholder="角色名称 / 编码" style="width:200px;">
+            <button class="btn btn-sm">查询</button>
+          </div>
+        </div>
+        <div class="table-fix">
+        <table class="table">
+          <thead><tr><th>角色编码</th><th>角色名称</th><th>成员数</th><th>状态</th><th class="ops">操作</th></tr></thead>
+          <tbody>
+            <tr><td class="mono strong">role_admin</td><td>系统管理员</td><td>3</td><td><span class="tag tag--success">启用</span></td><td class="ops"><button class="btn-text">分配用户</button><button class="btn-text">绑定权限</button><button class="btn-text">编辑</button></td></tr>
+            <tr><td class="mono strong">role_hr</td><td>人事专员</td><td>5</td><td><span class="tag tag--success">启用</span></td><td class="ops"><button class="btn-text">分配用户</button><button class="btn-text">绑定权限</button><button class="btn-text">编辑</button></td></tr>
+            <tr><td class="mono strong">role_dept_mgr</td><td>部门经理</td><td>28</td><td><span class="tag tag--success">启用</span></td><td class="ops"><button class="btn-text">分配用户</button><button class="btn-text">绑定权限</button><button class="btn-text">编辑</button></td></tr>
+            <tr><td class="mono strong">role_emp</td><td>普通员工</td><td>86</td><td><span class="tag tag--success">启用</span></td><td class="ops"><button class="btn-text">分配用户</button><button class="btn-text">绑定权限</button><button class="btn-text">编辑</button></td></tr>
+            <tr><td class="mono strong">role_auditor</td><td>审计员</td><td>2</td><td><span class="tag tag--info">停用</span></td><td class="ops"><button class="btn-text gray">分配用户</button><button class="btn-text gray">绑定权限</button><button class="btn-text">编辑</button><button class="btn-text">启用</button></td></tr>
+          </tbody>
+        </table>
+        </div>
+        <div class="pagination"><span>共 5 条 · 每页 10 条</span><button class="page-btn active">1</button></div>
+      </div>
+
+      <!-- 页面 41 · 分配用户对话框 -->
+      <div class="proto-note">
+<b>页面 41 · 「分配用户」对话框</b>　按角色分配用户。① 按姓名 / 长工号 / 短工号搜索人员，点击【添加】加入右侧已选列表；② 已选列表支持【移除】；③ 保存后即时生效，用户下次登录获得该角色权限。
+</div>
+      <div class="demo-overlay">
+        <div class="dialog wide">
+          <div class="dialog-header"><span>分配用户 · 角色「部门经理」</span><span class="close">✕</span></div>
+          <div class="dialog-body">
+            <div class="form-tip mb8">当前角色：<span class="mono">role_dept_mgr</span> · 已分配 <b>28</b> 人</div>
+            <div class="search-bar">
+              <input class="input" style="width:240px;" placeholder="搜索：姓名 / 长工号 / 短工号">
+              <button class="btn btn-primary">搜索</button>
+            </div>
+            <div class="section-title mt0">搜索结果</div>
+            <table class="table">
+              <thead><tr><th>姓名（短工号）</th><th>长工号</th><th>部门 / 岗位</th><th class="ops">操作</th></tr></thead>
+              <tbody>
+                <tr><td>周九 <span class="muted">（z00000005）</span></td><td class="mono">zhou jiu 00000005</td><td>技术部 / 后端开发</td><td class="ops"><button class="btn btn-sm btn-primary">添加</button></td></tr>
+                <tr><td>吴十 <span class="muted">（w00000006）</span></td><td class="mono">wu shi 00000006</td><td>技术部 / 后端开发</td><td class="ops"><button class="btn btn-sm" disabled>已分配</button></td></tr>
+              </tbody>
+            </table>
+            <div class="section-title">已选成员（28）</div>
+            <table class="table">
+              <thead><tr><th>姓名（短工号）</th><th>长工号</th><th>部门 / 岗位</th><th class="ops">操作</th></tr></thead>
+              <tbody>
+                <tr><td>张三 <span class="muted">（z00000001）</span></td><td class="mono">zhang san 00000001</td><td>技术部 / 技术经理</td><td class="ops"><button class="btn-text danger">移除</button></td></tr>
+                <tr><td>王五 <span class="muted">（w00000003）</span></td><td class="mono">wang wu 00000003</td><td>技术部 / 后端开发</td><td class="ops"><button class="btn-text danger">移除</button></td></tr>
+                <tr><td>赵六 <span class="muted">（z00000004）</span></td><td class="mono">zhao liu 00000004</td><td>技术部 / 测试工程师</td><td class="ops"><button class="btn-text danger">移除</button></td></tr>
+              </tbody>
+            </table>
+            <div class="pagination"><span>共 28 条 · 每页 10 条</span><button class="page-btn active">1</button><button class="page-btn">2</button><button class="page-btn">3</button></div>
+          </div>
+          <div class="dialog-footer"><button class="btn">取消</button><button class="btn btn-primary">保存</button></div>
+        </div>
+      </div>
+
+      <!-- 页面 41 · 绑定权限对话框 -->
+      <div class="proto-note">
+<b>页面 41 · 「绑定权限」对话框</b>　以<b>权限树勾选</b>方式为角色配置权限（三级：菜单 → 页面 → 按钮 / 接口）。① 勾选 / 取消父节点自动联动全选子节点；② 图示：已勾选「员工管理」页面及其【查看 / 新增 / 离职】按钮，<b>换工号</b>按钮未勾选（该角色不可执行换工号）；③ 接口权限随按钮联动勾选，后端注解二次鉴权（见页面 42）。
+</div>
+      <div class="demo-overlay">
+        <div class="dialog">
+          <div class="dialog-header"><span>绑定权限 · 角色「部门经理」</span><span class="close">✕</span></div>
+          <div class="dialog-body">
+            <div class="tree">
+              <div class="tree-item"><span class="caret">▼</span><label class="checkbox"><span class="box checked"></span> 👤 人员管理</label><span class="perm-code">menu:emp</span></div>
+              <div class="tree-children">
+                <div class="tree-item"><span class="caret">▼</span><label class="checkbox"><span class="box checked"></span> 员工管理</label><span class="perm-code">page:emp-list</span></div>
+                <div class="tree-children">
+                  <div class="tree-item"><label class="checkbox"><span class="box checked"></span> 查看按钮</label><span class="perm-code">emp:view</span></div>
+                  <div class="tree-item"><label class="checkbox"><span class="box checked"></span> 新增按钮</label><span class="perm-code">emp:add</span></div>
+                  <div class="tree-item"><label class="checkbox"><span class="box"></span> 换工号按钮</label><span class="perm-code">emp:change-no</span></div>
+                  <div class="tree-item"><label class="checkbox"><span class="box checked"></span> 离职按钮</label><span class="perm-code">emp:leave</span></div>
+                  <div class="tree-item"><label class="checkbox"><span class="box"></span> 换工号接口</label><span class="perm-code">api:emp:change-no</span></div>
+                </div>
+                <div class="tree-item"><span class="caret">·</span><label class="checkbox"><span class="box"></span> 部门管理</label><span class="perm-code">page:dept-tree</span></div>
+              </div>
+              <div class="tree-item"><span class="caret">·</span><label class="checkbox"><span class="box"></span> 📋 流程管理</label><span class="perm-code">menu:wf</span></div>
+              <div class="tree-item"><span class="caret">·</span><label class="checkbox"><span class="box"></span> ⚙️ 系统管理</label><span class="perm-code">menu:sys</span></div>
+            </div>
+            <div class="form-tip" style="margin-top:10px;">勾选父节点自动全选子节点；保存后用户重新登录生效。</div>
+          </div>
+          <div class="dialog-footer"><button class="btn">取消</button><button class="btn btn-primary">保存</button></div>
+        </div>
+      </div>
+
+      <!-- ═══════ 区块 2：页面 42 权限管理 ═══════ -->
+      <div class="proto-note">
+<b>页面 42 · 权限管理</b>　<b>菜单 MENU → 页面 → 按钮 BUTTON / 接口 API</b> 三级权限点维护（FR-SYS-02）。① 每个节点带类型 tag 与全局唯一 code（mono 展示，如 <span class="mono">emp:change-no</span>）；② 节点 hover 操作：＋子权限 / 编辑 / 停用（停用后前端渲染与接口鉴权同步失效）；③ <b>前端仅做渲染控制</b>（菜单显隐 / 按钮显隐），接口层以注解（如 <span class="mono">@RequirePerm("emp:change-no")</span>）二次鉴权，防止绕过前端越权调用。
+</div>
+      <div class="card">
+        <div class="card-title"><span>权限管理</span><span class="sub">三级权限树 · code 全局唯一</span></div>
+        <div class="toolbar">
+          <div class="left"><button class="btn btn-primary btn-sm">＋ 新增根权限</button></div>
+          <div class="right">
+            <input class="input" placeholder="权限名称 / code" style="width:200px;">
+            <button class="btn btn-sm">查询</button>
+          </div>
+        </div>
+        <div class="legend">
+          <span class="lg"><span class="tag tag--primary">MENU</span> 菜单</span>
+          <span class="lg"><span class="tag tag--info">PAGE</span> 页面</span>
+          <span class="lg"><span class="tag tag--warning">BUTTON</span> 按钮</span>
+          <span class="lg"><span class="tag tag--success">API</span> 接口</span>
+        </div>
+        <div class="tree">
+          <div class="tree-item"><span class="caret">·</span><span class="tag tag--primary">MENU</span> 🏠 工作台<span class="perm-code">menu:home</span><span class="node-ops"><button class="btn-text">＋子权限</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button></span></div>
+          <div class="tree-item"><span class="caret">▼</span><span class="tag tag--primary">MENU</span> 👤 人员管理<span class="perm-code">menu:emp</span><span class="node-ops"><button class="btn-text">＋子权限</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button></span></div>
+          <div class="tree-children">
+            <div class="tree-item active"><span class="caret">▼</span><span class="tag tag--info">PAGE</span> 员工管理<span class="perm-code">page:emp-list</span><span class="node-ops"><button class="btn-text">＋子权限</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button></span></div>
+            <div class="tree-children">
+              <div class="tree-item"><span class="caret">·</span><span class="tag tag--warning">BUTTON</span> 查看按钮<span class="perm-code">emp:view</span><span class="node-ops"><button class="btn-text">＋子权限</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button></span></div>
+              <div class="tree-item"><span class="caret">·</span><span class="tag tag--warning">BUTTON</span> 新增按钮<span class="perm-code">emp:add</span><span class="node-ops"><button class="btn-text">＋子权限</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button></span></div>
+              <div class="tree-item"><span class="caret">·</span><span class="tag tag--warning">BUTTON</span> 换工号按钮<span class="perm-code">emp:change-no</span><span class="node-ops"><button class="btn-text">＋子权限</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button></span></div>
+              <div class="tree-item"><span class="caret">·</span><span class="tag tag--warning">BUTTON</span> 离职按钮<span class="perm-code">emp:leave</span><span class="node-ops"><button class="btn-text">＋子权限</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button></span></div>
+              <div class="tree-item"><span class="caret">·</span><span class="tag tag--success">API</span> 换工号接口<span class="perm-code">api:emp:change-no</span><span class="node-ops"><button class="btn-text">＋子权限</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button></span></div>
+            </div>
+            <div class="tree-item"><span class="caret">▼</span><span class="tag tag--info">PAGE</span> 部门管理<span class="perm-code">page:dept-tree</span><span class="node-ops"><button class="btn-text">＋子权限</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button></span></div>
+            <div class="tree-children">
+              <div class="tree-item"><span class="caret">·</span><span class="tag tag--warning">BUTTON</span> 新增子部门<span class="perm-code">dept:add</span><span class="node-ops"><button class="btn-text">＋子权限</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button></span></div>
+              <div class="tree-item"><span class="caret">·</span><span class="tag tag--success">API</span> 部门导出接口<span class="perm-code">api:dept:export</span><span class="node-ops"><button class="btn-text">＋子权限</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button></span></div>
+            </div>
+          </div>
+          <div class="tree-item"><span class="caret">▼</span><span class="tag tag--primary">MENU</span> 📋 流程管理<span class="perm-code">menu:wf</span><span class="node-ops"><button class="btn-text">＋子权限</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button></span></div>
+          <div class="tree-children">
+            <div class="tree-item"><span class="caret">▼</span><span class="tag tag--info">PAGE</span> 流程定义<span class="perm-code">page:wf-def</span><span class="node-ops"><button class="btn-text">＋子权限</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button></span></div>
+            <div class="tree-children">
+              <div class="tree-item"><span class="caret">·</span><span class="tag tag--warning">BUTTON</span> 发布流程<span class="perm-code">wf:publish</span><span class="tag tag--danger" style="margin-left:6px;">已停用</span><span class="node-ops"><button class="btn-text">＋子权限</button><button class="btn-text">编辑</button><button class="btn-text">启用</button></span></div>
+            </div>
+          </div>
+          <div class="tree-item"><span class="caret">·</span><span class="tag tag--primary">MENU</span> ⚙️ 系统管理<span class="perm-code">menu:sys</span><span class="node-ops"><button class="btn-text">＋子权限</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button></span></div>
+        </div>
+        <div class="alert alert-info mt8">🔐 安全约定：权限树仅决定「看得见 / 点得到」；所有写操作接口在服务端以注解按 code <b>二次鉴权</b>，前端隐藏不等于后端放行。</div>
+      </div>
+
+      <!-- ═══════ 区块 3：页面 43 群组管理 ═══════ -->
+      <div class="proto-note">
+<b>页面 43 · 群组管理</b>　自定义人员群组，供流程处理人、问卷发送等场景选择（FR-SYS-03）。两类：<b>手动圈选</b>（逐个添加 / 移除成员）与<b>规则圈选</b>（按条件动态计算成员，不支持手动增删）。行操作：成员（查看 / 维护）/ 编辑 / 停用；规则圈选编辑对话框见下方。
+</div>
+      <div class="card">
+        <div class="card-title"><span>群组管理</span><span class="sub">手动圈选 / 规则圈选</span></div>
+        <div class="toolbar">
+          <div class="left">
+            <button class="btn btn-primary btn-sm">＋ 新建群组</button>
+            <button class="btn btn-sm">按规则圈选</button>
+          </div>
+          <div class="right">
+            <input class="input" placeholder="群组名称" style="width:200px;">
+            <button class="btn btn-sm">查询</button>
+          </div>
+        </div>
+        <div class="table-fix">
+        <table class="table">
+          <thead><tr><th>群组名称</th><th>类型</th><th>成员数</th><th>创建人</th><th>更新时间</th><th class="ops">操作</th></tr></thead>
+          <tbody>
+            <tr><td class="strong">后端开发群</td><td><span class="tag tag--primary">规则圈选</span></td><td>32</td><td>张三 <span class="muted mono">zhang san 00000001</span></td><td class="muted">2026-11-20 14:30</td><td class="ops"><button class="btn-text">成员</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button></td></tr>
+            <tr><td class="strong">2026 校招新员工</td><td><span class="tag tag--info">手动圈选</span></td><td>45</td><td>李四 <span class="muted mono">li si 00000002</span></td><td class="muted">2026-11-18 09:12</td><td class="ops"><button class="btn-text">成员</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button></td></tr>
+            <tr><td class="strong">审批管理员</td><td><span class="tag tag--info">手动圈选</span></td><td>6</td><td>张三 <span class="muted mono">zhang san 00000001</span></td><td class="muted">2026-11-10 16:45</td><td class="ops"><button class="btn-text">成员</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button></td></tr>
+            <tr><td class="strong">技术部全员</td><td><span class="tag tag--primary">规则圈选</span></td><td>58</td><td>系统（管理员创建）</td><td class="muted">2026-11-01 10:00</td><td class="ops"><button class="btn-text">成员</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button></td></tr>
+          </tbody>
+        </table>
+        </div>
+        <div class="pagination"><span>共 4 条 · 每页 10 条</span><button class="page-btn active">1</button></div>
+      </div>
+
+      <!-- 页面 43 · 规则圈选编辑对话框 -->
+      <div class="proto-note">
+<b>页面 43 · 规则圈选编辑对话框</b>　条件由「字段 + 运算符 + 值」组成，多条件用 <b>AND / OR</b> 连接（示例：部门 = 技术部 AND 岗位 = 后端开发）；<b>成员由规则动态计算</b>，组织 / 岗位变化后成员自动更新，底部实时预览命中人数。
+</div>
+      <div class="demo-overlay">
+        <div class="dialog">
+          <div class="dialog-header"><span>编辑群组 · 规则圈选「后端开发群」</span><span class="close">✕</span></div>
+          <div class="dialog-body">
+            <div class="form-item required mb8">
+              <label>群组名称</label>
+              <input class="input" value="后端开发群">
+            </div>
+            <div class="form-item mb8">
+              <label>圈选类型</label>
+              <div class="flex"><span class="tag tag--primary">规则圈选</span><span class="form-tip">成员按以下条件动态计算，不可手动增删</span></div>
+            </div>
+            <div class="section-title mt0">圈选条件</div>
+            <div class="flex" style="margin-bottom:8px;">
+              <select class="select" style="width:130px;"><option selected>部门</option><option>岗位</option><option>角色</option><option>入职日期</option></select>
+              <select class="select" style="width:100px;"><option selected>等于</option><option>不等于</option><option>属于</option></select>
+              <input class="input" value="技术部" style="flex:1;">
+              <span class="tag tag--warning">AND</span>
+            </div>
+            <div class="flex" style="margin-bottom:8px;">
+              <select class="select" style="width:130px;"><option>部门</option><option selected>岗位</option><option>角色</option><option>入职日期</option></select>
+              <select class="select" style="width:100px;"><option selected>等于</option><option>不等于</option><option>属于</option></select>
+              <input class="input" value="后端开发" style="flex:1;">
+              <button class="btn-text danger" style="height:32px;">删除</button>
+            </div>
+            <button class="btn btn-sm">＋ 添加条件</button>
+            <div class="alert alert-info mt8">📊 当前规则命中 <b>32</b> 人（保存前预览）；成员随组织与岗位变化自动更新，无需手动维护。</div>
+          </div>
+          <div class="dialog-footer"><button class="btn">取消</button><button class="btn btn-primary">保存</button></div>
+        </div>
+      </div>
+
+      <!-- ═══════ 区块 4：页面 44 字典管理 ═══════ -->
+      <div class="proto-note">
+<b>页面 44 · 字典管理</b>　左栏为<b>字典类型</b>（岗位类型 / 业务分类 / 紧急程度…，FR-SYS-04），右栏为所选类型下的<b>字典项</b>（标签 / 值 / 排序 / 状态）；字典项被业务引用时停用不删除；排序号决定下拉展示顺序。
+</div>
+      <div class="card">
+        <div class="card-title"><span>字典管理</span><span class="sub">枚举数据统一维护</span></div>
+        <div style="display:flex; gap:16px; align-items:flex-start;">
+          <!-- 左：字典类型 -->
+          <div style="width:200px; flex-shrink:0;">
+            <div class="toolbar"><div class="left"><button class="btn btn-sm btn-primary">＋ 新增类型</button></div></div>
+            <div class="tree">
+              <div class="tree-item active">岗位类型 <span class="tag tag--info tree-tag">12 项</span></div>
+              <div class="tree-item">业务分类 <span class="tag tag--info tree-tag">8 项</span></div>
+              <div class="tree-item">紧急程度 <span class="tag tag--info tree-tag">3 项</span></div>
+              <div class="tree-item">消息渠道 <span class="tag tag--info tree-tag">2 项</span></div>
+              <div class="tree-item">证件类型 <span class="tag tag--info tree-tag">5 项</span></div>
+            </div>
+            <div class="form-tip" style="margin-top:8px;">hover 类型项：编辑 / 停用</div>
+          </div>
+          <!-- 右：字典项 -->
+          <div style="flex:1; min-width:0;">
+            <div class="toolbar">
+              <div class="left"><span class="strong">当前字典：岗位类型</span> <span class="mono muted">dict_position</span></div>
+              <div class="right"><button class="btn btn-primary btn-sm">＋ 新增字典项</button></div>
+            </div>
+            <table class="table">
+              <thead><tr><th>标签</th><th>值</th><th>排序</th><th>状态</th><th class="ops">操作</th></tr></thead>
+              <tbody>
+                <tr><td>后端开发</td><td class="mono">BACKEND_DEV</td><td>1</td><td><span class="tag tag--success">启用</span></td><td class="ops"><button class="btn-text">编辑</button><button class="btn-text gray">停用</button></td></tr>
+                <tr><td>前端开发</td><td class="mono">FRONTEND_DEV</td><td>2</td><td><span class="tag tag--success">启用</span></td><td class="ops"><button class="btn-text">编辑</button><button class="btn-text gray">停用</button></td></tr>
+                <tr><td>测试工程师</td><td class="mono">TEST_ENG</td><td>3</td><td><span class="tag tag--success">启用</span></td><td class="ops"><button class="btn-text">编辑</button><button class="btn-text gray">停用</button></td></tr>
+                <tr><td>产品经理</td><td class="mono">PRODUCT_MGR</td><td>4</td><td><span class="tag tag--success">启用</span></td><td class="ops"><button class="btn-text">编辑</button><button class="btn-text gray">停用</button></td></tr>
+                <tr><td>实施顾问</td><td class="mono">CONSULTANT</td><td>5</td><td><span class="tag tag--info">停用</span></td><td class="ops"><button class="btn-text">编辑</button><button class="btn-text">启用</button></td></tr>
+              </tbody>
+            </table>
+            <div class="pagination"><span>共 12 条 · 每页 10 条</span><button class="page-btn active">1</button><button class="page-btn">2</button></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════ 区块 5：页面 45 消息模板管理 ═══════ -->
+      <div class="proto-note">
+<b>页面 45 · 消息模板管理</b>　模板按<b>编码</b>被流程节点 / 待办 / 问卷引用（FR-SYS-05）：todo_arrive 待办到达 / approve_result 审批结果 / urge 催办 / survey_invite 问卷邀请。渠道支持<b>站内信</b>（已启用）与<b>邮件（预留）</b>；模板可编辑内容变量并启停，编辑对话框见下方。
+</div>
+      <div class="card">
+        <div class="card-title"><span>消息模板管理</span><span class="sub">编码被系统引用，不可重复</span></div>
+        <div class="toolbar">
+          <div class="left"><button class="btn btn-primary btn-sm">＋ 新增模板</button></div>
+          <div class="right">
+            <input class="input" placeholder="模板编码 / 名称" style="width:200px;">
+            <select class="select" style="width:130px;"><option>渠道：全部</option><option>站内信</option><option>邮件-预留</option></select>
+            <button class="btn btn-sm">查询</button>
+          </div>
+        </div>
+        <div class="table-fix">
+        <table class="table">
+          <thead><tr><th>模板编码</th><th>模板名称</th><th>渠道</th><th>状态</th><th>更新时间</th><th class="ops">操作</th></tr></thead>
+          <tbody>
+            <tr><td class="mono strong">todo_arrive</td><td>待办到达通知</td><td><span class="tag tag--primary">站内信</span></td><td><span class="tag tag--success">启用</span></td><td class="muted">2026-11-15 11:20</td><td class="ops"><button class="btn-text">编辑</button><button class="btn-text gray">停用</button></td></tr>
+            <tr><td class="mono strong">approve_result</td><td>审批结果通知</td><td><span class="tag tag--primary">站内信</span></td><td><span class="tag tag--success">启用</span></td><td class="muted">2026-11-15 11:20</td><td class="ops"><button class="btn-text">编辑</button><button class="btn-text gray">停用</button></td></tr>
+            <tr><td class="mono strong">urge</td><td>催办提醒</td><td><span class="tag tag--primary">站内信</span></td><td><span class="tag tag--success">启用</span></td><td class="muted">2026-11-12 15:08</td><td class="ops"><button class="btn-text">编辑</button><button class="btn-text gray">停用</button></td></tr>
+            <tr><td class="mono strong">survey_invite</td><td>问卷邀请</td><td><span class="tag tag--primary">站内信</span> <span class="tag tag--info">邮件-预留</span></td><td><span class="tag tag--success">启用</span></td><td class="muted">2026-11-08 09:40</td><td class="ops"><button class="btn-text">编辑</button><button class="btn-text gray">停用</button></td></tr>
+          </tbody>
+        </table>
+        </div>
+        <div class="pagination"><span>共 4 条 · 每页 10 条</span><button class="page-btn active">1</button></div>
+      </div>
+
+      <!-- 页面 45 · 模板编辑对话框 -->
+      <div class="proto-note">
+<b>页面 45 · 模板编辑对话框</b>　内容中的 <span class="mono hl">${变量}</span> 在发送时由系统自动替换（本页以红色 <b>.hl</b> 高亮示意）；渠道「邮件」为预留，启用前需完成 SMTP 配置；模板停用后其引用方降级为默认文案发送。
+</div>
+      <div class="demo-overlay">
+        <div class="dialog">
+          <div class="dialog-header"><span>编辑模板 · 待办到达通知</span><span class="close">✕</span></div>
+          <div class="dialog-body">
+            <div class="form-row">
+              <div class="form-col">
+                <div class="form-item">
+                  <label>模板编码</label>
+                  <input class="input mono disabled" value="todo_arrive" readonly>
+                </div>
+              </div>
+              <div class="form-col">
+                <div class="form-item required">
+                  <label>模板名称</label>
+                  <input class="input" value="待办到达通知">
+                </div>
+              </div>
+            </div>
+            <div class="form-item mb8">
+              <label>渠道</label>
+              <select class="select"><option selected>站内信</option><option>邮件-预留（未启用）</option></select>
+            </div>
+            <div class="form-item required">
+              <label>模板内容</label>
+              <div class="textarea" style="line-height:1.9;">您有一条新的待办需要处理：<span class="hl mono">${标题}</span>（流程：<span class="hl mono">${流程名}</span> · 节点：<span class="hl mono">${节点名}</span>），发起人：<span class="hl mono">${发起人}</span>。请点击 <span class="hl mono">${待办链接}</span> 尽快处理。</div>
+            </div>
+            <div class="section-title">可用变量</div>
+            <div class="flex wrap">
+              <span class="tag tag--info mono">${发起人}</span>
+              <span class="tag tag--info mono">${流程名}</span>
+              <span class="tag tag--info mono">${节点名}</span>
+              <span class="tag tag--info mono">${标题}</span>
+              <span class="tag tag--info mono">${待办链接}</span>
+            </div>
+            <div class="form-tip mt8">变量在消息发送时自动替换；「待办链接」点击后直达审批处理页（FR-MSG-02）。</div>
+          </div>
+          <div class="dialog-footer"><button class="btn">取消</button><button class="btn btn-primary">保存</button></div>
+        </div>
+      </div>
+
+      <!-- ═══════ 区块 6：页面 46 操作日志 ═══════ -->
+      <div class="proto-note">
+<b>页面 46 · 操作日志</b>　全平台敏感操作（换工号 / 离职 / 发布流程 / 权限变更等）全量留痕（FR-SYS-06）。① 每条记录保存<b>操作前后数据快照</b>（JSON 存档），详情可查看字段级差异；② 日志<b>只增不改不删</b>，支持导出审计；③ <b>登录日志</b>（成功 / 失败 / 锁定）在独立 Tab 查询，见下方 Tab 示意。
+</div>
+      <div class="card">
+        <div class="card-title"><span>操作日志</span><span class="sub">快照存档 · 不可删除</span></div>
+        <div class="tabs">
+          <div class="tab active">操作日志</div>
+          <div class="tab">登录日志（独立 Tab）</div>
+        </div>
+        <div class="search-bar">
+          <div class="form-item">
+            <label>模块</label>
+            <select class="select" style="width:140px;"><option>全部</option><option>人员管理</option><option>流程管理</option><option>系统管理</option><option>问卷</option></select>
+          </div>
+          <div class="form-item">
+            <label>操作人</label>
+            <input class="input" placeholder="姓名 / 长工号" style="width:170px;">
+          </div>
+          <div class="form-item">
+            <label>开始日期</label>
+            <input class="input" value="2026-11-01" style="width:130px;">
+          </div>
+          <div class="form-item">
+            <label>结束日期</label>
+            <input class="input" value="2026-11-29" style="width:130px;">
+          </div>
+          <button class="btn btn-primary">查询</button>
+          <button class="btn">重置</button>
+          <button class="btn">导出</button>
+        </div>
+        <div class="table-fix">
+        <table class="table">
+          <thead><tr><th>时间</th><th>操作人</th><th>模块</th><th>动作</th><th>对象</th><th>IP</th><th class="ops">操作</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">2026-11-28 16:20:33</td><td><span class="strong">张三</span> <span class="muted mono">zhang san 00000001</span></td><td><span class="tag tag--primary">人员管理</span></td><td><span class="hl">换工号</span></td><td>李四 <span class="mono muted">li si 00000002 → 00000009</span></td><td class="mono">10.20.1.15</td><td class="ops"><button class="btn-text">查看快照</button></td></tr>
+            <tr><td class="mono">2026-11-28 10:05:12</td><td><span class="strong">张三</span> <span class="muted mono">zhang san 00000001</span></td><td><span class="tag tag--primary">人员管理</span></td><td><span class="hl">离职</span></td><td>陈七 <span class="mono muted">chen qi 00000006</span></td><td class="mono">10.20.1.15</td><td class="ops"><button class="btn-text">查看快照</button></td></tr>
+            <tr><td class="mono">2026-11-27 15:40:02</td><td><span class="strong">张三</span> <span class="muted mono">zhang san 00000001</span></td><td><span class="tag tag--warning">流程管理</span></td><td>发布流程</td><td>采购申请流程 V2.1</td><td class="mono">10.20.1.15</td><td class="ops"><button class="btn-text">查看快照</button></td></tr>
+            <tr><td class="mono">2026-11-27 09:12:45</td><td><span class="strong">张三</span> <span class="muted mono">zhang san 00000001</span></td><td><span class="tag tag--success">系统管理</span></td><td><span class="hl">权限变更</span></td><td>角色「部门经理」＋ emp:view</td><td class="mono">10.20.30.8</td><td class="ops"><button class="btn-text">查看快照</button></td></tr>
+            <tr><td class="mono">2026-11-26 14:02:19</td><td><span class="strong">李四</span> <span class="muted mono">li si 00000002</span></td><td><span class="tag tag--info">问卷</span></td><td>发送问卷</td><td>2026 年度员工满意度调查（326 人）</td><td class="mono">10.20.1.22</td><td class="ops"><button class="btn-text">查看快照</button></td></tr>
+          </tbody>
+        </table>
+        </div>
+        <div class="pagination"><span>共 126 条 · 每页 20 条</span><button class="page-btn">‹</button><button class="page-btn active">1</button><button class="page-btn">2</button><button class="page-btn">3</button><button class="page-btn">›</button></div>
+        <div class="alert alert-info mt8">🗂️ 「查看快照」展示该操作<b>前后数据对比</b>（JSON 存档）；日志保留期 ≥ 1 年，任何人（含管理员）不可删除或修改。</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</body>
+</html>

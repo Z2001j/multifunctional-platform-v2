@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>流程设计器 · 功能平台原型</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- 侧边栏：流程管理模块 -->
+  <aside class="sidebar">
+    <div class="logo"><span class="logo-mark">▣</span> 功能平台</div>
+    <nav class="menu">
+      <div class="menu-item"><span class="icon">🏠</span> 工作台</div>
+      <div class="menu-item"><span class="icon">✅</span> 待办中心</div>
+      <div class="menu-group">管理</div>
+      <div class="menu-item"><span class="icon">👤</span> 人员管理</div>
+      <div class="menu-item"><span class="icon">🏢</span> 部门管理</div>
+      <div class="menu-item active"><span class="icon">📋</span> 流程管理</div>
+      <div class="menu-item sub active">流程定义</div>
+      <div class="menu-item sub">流程实例</div>
+      <div class="menu-item"><span class="icon">⚙️</span> 系统管理</div>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <span class="crumb">流程管理 / <b>流程定义 / 设计器</b></span>
+      <span class="spacer"></span>
+      <input class="input global-search" placeholder="搜索：姓名 / 工号 / 流程单">
+      <div class="top-icon">🔔<span class="badge">8</span></div>
+      <div class="user-chip">
+        <span class="avatar">张</span>
+        <span><div class="u-name">张三</div><div class="u-no">zhang san 00000001</div></span>
+      </div>
+    </header>
+
+    <div class="page">
+
+      <!-- ═══════ 状态1：流程设计器画布 ═══════ -->
+      <div class="proto-note">
+<b>页面 30 · 流程设计器（画布）</b>　类 BPMN 可视化设计器（FR-WF-01）：左侧节点库拖入、画布拖拽节点 / 连线。① 点击节点 → 右侧属性面板（见状态2）；② <b>Ctrl + 滚轮</b>缩放画布，工具栏可 100% 复位 / 适应画布；③ 节点连线可配置<b>条件表达式</b>（Aviator 引擎，变量 = 表单字段，如 <span class="mono">amount &gt; 5000</span>），网关按条件路由；④ 校验失败时可<b>定位问题节点</b>（见状态5）；⑤ 顶栏：校验 / 保存草稿 / 发布（发布前强制校验）。
+</div>
+
+      <div class="card">
+        <!-- 设计器顶栏 -->
+        <div class="flex-between" style="margin-bottom:12px;">
+          <div class="flex">
+            <button class="btn">← 返回列表</button>
+            <span style="font-size:16px; font-weight:600; margin-left:6px;">🛒 采购申请</span>
+            <span class="mono muted">v4 · 草稿</span>
+            <span class="tag tag--info">草稿</span>
+            <span class="tag tag--primary">采购</span>
+          </div>
+          <div class="btn-group">
+            <button class="btn">✓ 校验</button>
+            <button class="btn">💾 保存草稿</button>
+            <button class="btn btn-primary">发布</button>
+          </div>
+        </div>
+
+        <!-- 节点类型图例 -->
+        <div class="legend">
+          <span class="lg"><span class="sw" style="border-color:var(--success);"></span>开始 / 服务</span>
+          <span class="lg"><span class="sw" style="border-color:var(--primary);"></span>审批 / 处理</span>
+          <span class="lg"><span class="sw" style="border-color:var(--warning);"></span>网关</span>
+          <span class="lg"><span class="sw" style="border-color:var(--text-3);"></span>抄送 / 结束</span>
+          <span class="lg"><span class="sw" style="border-color:var(--primary); border-style:dashed;"></span>条件连线</span>
+        </div>
+
+        <div class="designer">
+          <!-- 左：节点库 -->
+          <div class="palette">
+            <div class="section-title mt0" style="margin-bottom:8px;">节点库</div>
+            <div class="palette-item">⏺ 开始</div>
+            <div class="palette-item">👤 审批</div>
+            <div class="palette-item">✏️ 处理</div>
+            <div class="palette-item">📨 抄送</div>
+            <div class="palette-item">⚙️ 服务</div>
+            <div class="palette-item">✕ 排他网关</div>
+            <div class="palette-item">＋ 并行网关</div>
+            <div class="palette-item">⏹ 结束</div>
+          </div>
+
+          <!-- 中：画布 -->
+          <div class="canvas" style="height:420px;">
+            <div class="canvas-toolbar">
+              <button class="btn btn-sm">－</button>
+              <button class="btn btn-sm">100%</button>
+              <button class="btn btn-sm">＋</button>
+              <button class="btn btn-sm">⤢ 适应画布</button>
+            </div>
+
+            <!-- 连线（绝对定位示意） -->
+            <div style="position:absolute; left:134px; top:182px; width:34px; height:2px; background:#94A3B8;"></div>
+            <div style="position:absolute; left:162px; top:179px; width:0; height:0; border-top:4px solid transparent; border-bottom:4px solid transparent; border-left:6px solid #94A3B8;"></div>
+            <div style="position:absolute; left:336px; top:182px; width:27px; height:2px; background:#94A3B8;"></div>
+            <div style="position:absolute; left:357px; top:179px; width:0; height:0; border-top:4px solid transparent; border-bottom:4px solid transparent; border-left:6px solid #94A3B8;"></div>
+            <div style="position:absolute; left:437px; top:182px; width:19px; height:2px; background:#94A3B8;"></div>
+            <div style="position:absolute; left:450px; top:179px; width:0; height:0; border-top:4px solid transparent; border-bottom:4px solid transparent; border-left:6px solid #94A3B8;"></div>
+            <div style="position:absolute; left:624px; top:182px; width:32px; height:2px; background:#94A3B8;"></div>
+            <div style="position:absolute; left:650px; top:179px; width:0; height:0; border-top:4px solid transparent; border-bottom:4px solid transparent; border-left:6px solid #94A3B8;"></div>
+            <!-- 网关「金额≤5000」旁路：下 → 右 → 上进入结束 -->
+            <div style="position:absolute; left:398px; top:221px; width:2px; height:75px; background:#94A3B8;"></div>
+            <div style="position:absolute; left:398px; top:295px; width:313px; height:2px; background:#94A3B8;"></div>
+            <div style="position:absolute; left:710px; top:209px; width:2px; height:87px; background:#94A3B8;"></div>
+            <div style="position:absolute; left:707px; top:203px; width:0; height:0; border-left:4px solid transparent; border-right:4px solid transparent; border-bottom:6px solid #94A3B8;"></div>
+
+            <!-- 条件标签 -->
+            <div class="edge-label" style="left:438px; top:156px; color:var(--warning); border-color:#FDE68A;">金额 &gt; 5000</div>
+            <div class="edge-label" style="left:412px; top:250px;">金额 ≤ 5000（默认）</div>
+
+            <!-- 节点 -->
+            <div class="wf-node start" style="left:24px; top:160px;">
+              <div class="n-type">开始 START</div>
+              <div class="n-name">发起</div>
+            </div>
+            <div class="wf-node" style="left:168px; top:132px;">
+              <div class="n-type">审批节点 APPROVAL</div>
+              <div class="n-name">部门经理审批</div>
+              <div class="n-meta">处理人：角色 DEPT_ADMIN · 或签<br>表单：f_purchase<br>按钮：同意 / 驳回 / 保存</div>
+            </div>
+            <div class="wf-node gateway" style="left:372px; top:156px;">
+              <div class="n-name" style="font-size:11px; white-space:nowrap;">金额&gt;5000?</div>
+            </div>
+            <div class="wf-node selected" style="left:456px; top:132px;">
+              <div class="n-type">审批节点 APPROVAL</div>
+              <div class="n-name">财务审批</div>
+              <div class="n-meta">处理人：条件角色 FINANCE · 或签<br>消息待办：todo_arrive · 48h 催办<br>按钮：同意 / 驳回 / 保存</div>
+            </div>
+            <div class="wf-node end" style="left:656px; top:160px;">
+              <div class="n-type">结束 END</div>
+              <div class="n-name">结束</div>
+            </div>
+
+            <!-- 右下角小地图 -->
+            <div class="canvas-mini">
+              <div style="position:absolute; left:6px; top:4px; font-size:10px; color:var(--text-3);">小地图</div>
+              <div style="position:absolute; left:8px; top:40px; width:14px; height:8px; background:var(--success); border-radius:2px;"></div>
+              <div style="position:absolute; left:26px; top:34px; width:22px; height:16px; background:var(--primary); border-radius:2px;"></div>
+              <div style="position:absolute; left:52px; top:36px; width:10px; height:10px; background:var(--warning); transform:rotate(45deg);"></div>
+              <div style="position:absolute; left:68px; top:34px; width:22px; height:16px; background:var(--primary); border-radius:2px;"></div>
+              <div style="position:absolute; left:94px; top:40px; width:14px; height:8px; background:var(--text-3); border-radius:2px;"></div>
+            </div>
+          </div>
+        </div>
+        <div class="form-tip mt8">画布提示：拖拽节点调整位置；从节点边缘拖出连线；双击连线可配置条件表达式；「财务审批」为当前选中节点（蓝色描边）。</div>
+      </div>
+
+      <!-- ═══════ 状态2：节点属性面板 ═══════ -->
+      <div class="proto-note" style="margin-top:24px;">
+<b>页面 31 · 节点属性面板</b>　点击画布节点「财务审批」后右侧面板（此处将 5 个 Tab 内容<b>纵向展开</b>展示）。① <b>处理人</b>：6 类解析方式可按顺序组合（固定人员 → 表单人员 → 角色 → 群组 → 条件匹配 → 发起人本人，FR-WF-10），多人策略支持会签 / 或签 / 依次；② <b>表单</b>：绑定该节点操作的表单，可跳转表单设计器；③ <b>按钮</b>：8 种按钮 + 按实例状态 / 角色 / 节点到达的显隐规则（FR-WF-11）；④ <b>消息待办</b>：是否生成待办、消息模板与渠道、超时自动催办（FR-WF-08）；⑤ <b>字段权限</b>：view / edit 按 所有人 / 相关人 / 指定角色 / 不可见 配置（FR-WF-12，「不可见」为服务端裁剪）。
+</div>
+
+      <div class="card">
+        <div class="flex-between" style="margin-bottom:12px;">
+          <div class="flex">
+            <button class="btn">← 返回列表</button>
+            <span style="font-size:16px; font-weight:600; margin-left:6px;">🛒 采购申请</span>
+            <span class="mono muted">v4 · 草稿</span>
+            <span class="tag tag--primary">选中节点：财务审批</span>
+          </div>
+          <div class="btn-group">
+            <button class="btn">✓ 校验</button>
+            <button class="btn">💾 保存草稿</button>
+            <button class="btn btn-primary">发布</button>
+          </div>
+        </div>
+
+        <div class="designer">
+          <!-- 左：节点库 -->
+          <div class="palette">
+            <div class="section-title mt0" style="margin-bottom:8px;">节点库</div>
+            <div class="palette-item">⏺ 开始</div>
+            <div class="palette-item">👤 审批</div>
+            <div class="palette-item">✏️ 处理</div>
+            <div class="palette-item">📨 抄送</div>
+            <div class="palette-item">⚙️ 服务</div>
+            <div class="palette-item">✕ 排他网关</div>
+            <div class="palette-item">＋ 并行网关</div>
+            <div class="palette-item">⏹ 结束</div>
+          </div>
+
+          <!-- 中：画布（缩略示意） -->
+          <div class="canvas" style="height:420px;">
+            <div class="canvas-toolbar">
+              <button class="btn btn-sm">－</button>
+              <button class="btn btn-sm">100%</button>
+              <button class="btn btn-sm">＋</button>
+              <button class="btn btn-sm">⤢ 适应画布</button>
+            </div>
+            <div style="position:absolute; left:134px; top:182px; width:34px; height:2px; background:#94A3B8;"></div>
+            <div style="position:absolute; left:336px; top:182px; width:27px; height:2px; background:#94A3B8;"></div>
+            <div style="position:absolute; left:437px; top:182px; width:19px; height:2px; background:#94A3B8;"></div>
+            <div style="position:absolute; left:624px; top:182px; width:32px; height:2px; background:#94A3B8;"></div>
+            <div class="wf-node start" style="left:24px; top:160px;">
+              <div class="n-type">开始 START</div>
+              <div class="n-name">发起</div>
+            </div>
+            <div class="wf-node" style="left:168px; top:132px;">
+              <div class="n-type">审批节点 APPROVAL</div>
+              <div class="n-name">部门经理审批</div>
+              <div class="n-meta">处理人：角色 DEPT_ADMIN · 或签<br>表单：f_purchase<br>按钮：同意 / 驳回 / 保存</div>
+            </div>
+            <div class="wf-node gateway" style="left:372px; top:156px;">
+              <div class="n-name" style="font-size:11px; white-space:nowrap;">金额&gt;5000?</div>
+            </div>
+            <div class="wf-node selected" style="left:456px; top:132px;">
+              <div class="n-type">审批节点 APPROVAL</div>
+              <div class="n-name">财务审批</div>
+              <div class="n-meta">处理人：条件角色 FINANCE · 或签<br>消息待办：todo_arrive · 48h 催办<br>按钮：同意 / 驳回 / 保存</div>
+            </div>
+            <div class="wf-node end" style="left:656px; top:160px;">
+              <div class="n-type">结束 END</div>
+              <div class="n-name">结束</div>
+            </div>
+          </div>
+
+          <!-- 右：属性面板（5 个 Tab 纵向展开） -->
+          <div class="prop-panel" style="width:360px;">
+            <div class="section-title mt0">节点属性 · 财务审批</div>
+            <div class="form-col" style="gap:10px;">
+              <div class="form-item required"><label>节点名称</label><input class="input" value="财务审批"></div>
+              <div class="form-row">
+                <div class="form-item"><label>节点 key</label><input class="input mono" value="approve_finance"></div>
+                <div class="form-item"><label>节点类型</label><select class="select"><option>审批（APPROVAL）</option><option>处理（HANDLE）</option><option>抄送（CC）</option><option>服务（SERVICE）</option></select></div>
+              </div>
+            </div>
+
+            <div class="prop-tabs mt16">
+              <div class="pt active">处理人</div><div class="pt">表单</div><div class="pt">按钮</div><div class="pt">消息待办</div><div class="pt">字段权限</div>
+            </div>
+
+            <!-- Tab 1 处理人 -->
+            <div class="section-title mt0">Tab 1 · 处理人</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:13px;">
+              <label class="radio"><span style="width:14px; height:14px; border:1px solid var(--text-3); border-radius:50%; display:inline-block; flex-shrink:0;"></span>固定人员</label>
+              <label class="radio"><span style="width:14px; height:14px; border:1px solid var(--text-3); border-radius:50%; display:inline-block; flex-shrink:0;"></span>表单人员</label>
+              <label class="radio"><span style="width:14px; height:14px; border:4px solid var(--primary); border-radius:50%; background:#fff; display:inline-block; flex-shrink:0; box-sizing:border-box;"></span><b>指定角色</b></label>
+              <label class="radio"><span style="width:14px; height:14px; border:1px solid var(--text-3); border-radius:50%; display:inline-block; flex-shrink:0;"></span>指定群组</label>
+              <label class="radio"><span style="width:14px; height:14px; border:1px solid var(--text-3); border-radius:50%; display:inline-block; flex-shrink:0;"></span>条件匹配</label>
+              <label class="radio"><span style="width:14px; height:14px; border:1px solid var(--text-3); border-radius:50%; display:inline-block; flex-shrink:0;"></span>发起人本人</label>
+            </div>
+            <div class="card" style="margin:10px 0 0; padding:10px; box-shadow:none; border:1px solid var(--border); font-size:13px;">
+              <div>已配置值：<span class="tag tag--primary">角色 FINANCE（财务专员）</span></div>
+              <div class="form-tip mt8">条件匹配示例：「发起人所在部门的负责人」「金额 &gt; 10000 时匹配角色 X」</div>
+            </div>
+            <div class="flex wrap mt8" style="gap:12px;">
+              <span class="form-tip" style="margin-right:-4px;">多人策略：</span>
+              <label class="radio"><span style="width:14px; height:14px; border:1px solid var(--text-3); border-radius:50%; display:inline-block;"></span>会签（全部同意）</label>
+              <label class="radio"><span style="width:14px; height:14px; border:4px solid var(--primary); border-radius:50%; background:#fff; display:inline-block; box-sizing:border-box;"></span><b>或签（任一同意）</b></label>
+              <label class="radio"><span style="width:14px; height:14px; border:1px solid var(--text-3); border-radius:50%; display:inline-block;"></span>依次逐个审批</label>
+            </div>
+
+            <!-- Tab 2 表单 -->
+            <div class="section-title">Tab 2 · 表单</div>
+            <div class="form-item">
+              <label>绑定表单</label>
+              <select class="select"><option>采购申请表单（f_purchase）</option><option>＋ 新建表单…</option></select>
+            </div>
+            <div class="flex-between mt8">
+              <span class="form-tip">同一流程各节点可绑定不同表单，也可复用</span>
+              <a class="link" style="font-size:13px;">去表单设计器 ›</a>
+            </div>
+
+            <!-- Tab 3 按钮 -->
+            <div class="section-title">Tab 3 · 按钮</div>
+            <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px; font-size:13px;">
+              <label class="checkbox"><span class="box"></span>提交</label>
+              <label class="checkbox"><span class="box checked"></span>同意</label>
+              <label class="checkbox"><span class="box checked"></span>驳回</label>
+              <label class="checkbox"><span class="box checked"></span>转审</label>
+              <label class="checkbox"><span class="box"></span>撤回</label>
+              <label class="checkbox"><span class="box"></span>撤单</label>
+              <label class="checkbox"><span class="box checked"></span>保存</label>
+              <label class="checkbox"><span class="box checked"></span>催办</label>
+            </div>
+            <div class="form-tip mt8">按钮显示规则（可增删）：</div>
+            <table class="table" style="font-size:12px;">
+              <thead><tr><th>按钮</th><th>显示规则</th><th class="ops"></th></tr></thead>
+              <tbody>
+                <tr><td>同意 / 驳回</td><td>实例状态 = 处理中 时显示</td><td class="ops"><button class="btn-text danger">删除</button></td></tr>
+                <tr><td>催办</td><td>角色 = FINANCE 可见</td><td class="ops"><button class="btn-text danger">删除</button></td></tr>
+                <tr><td>保存</td><td>到达本节点时出现</td><td class="ops"><button class="btn-text danger">删除</button></td></tr>
+              </tbody>
+            </table>
+            <button class="btn btn-sm mt8">＋ 添加规则</button>
+
+            <!-- Tab 4 消息待办 -->
+            <div class="section-title">Tab 4 · 消息待办</div>
+            <div class="flex mb8"><span class="form-tip" style="margin-right:8px;">生成待办</span><span class="switch on"></span><span class="tag tag--success">开</span></div>
+            <div class="form-row">
+              <div class="form-item"><label>消息模板</label><select class="select"><option>todo_arrive（待办到达通知）</option><option>todo_urged（催办提醒）</option></select></div>
+            </div>
+            <div class="flex wrap mt8" style="gap:12px;">
+              <span class="form-tip" style="margin-right:-4px;">发送渠道：</span>
+              <label class="checkbox"><span class="box checked"></span>站内信</label>
+              <label class="checkbox"><span class="box"></span>邮件（预留）</label>
+            </div>
+            <div class="form-row mt8">
+              <div class="form-item"><label>超时时限（小时）</label><input class="input" value="48"></div>
+              <div class="form-item"><label>超时动作</label><select class="select"><option>自动催办</option><option>仅提醒</option><option>不处理</option></select></div>
+            </div>
+
+            <!-- Tab 5 字段权限 -->
+            <div class="section-title">Tab 5 · 字段权限</div>
+            <table class="table" style="font-size:12px;">
+              <thead><tr><th>字段</th><th>查看权限</th><th>编辑权限</th></tr></thead>
+              <tbody>
+                <tr><td><span class="mono">title</span><br><span class="muted" style="font-size:11px;">申请标题</span></td><td><select class="select" style="height:26px; font-size:12px;"><option>所有人</option><option>相关人</option><option>指定角色</option><option>不可见</option></select></td><td><select class="select" style="height:26px; font-size:12px;"><option>所有人</option><option selected>相关人</option><option>指定角色</option><option>不可见</option></select></td></tr>
+                <tr><td><span class="mono">amount</span><br><span class="muted" style="font-size:11px;">申请金额</span></td><td><select class="select" style="height:26px; font-size:12px;"><option>所有人</option><option selected>相关人</option><option>指定角色</option><option>不可见</option></select></td><td><select class="select" style="height:26px; font-size:12px;"><option>所有人</option><option selected>相关人</option><option>指定角色</option><option>不可见</option></select></td></tr>
+              </tbody>
+            </table>
+            <div class="form-tip mt8">「不可见」为服务端强制裁剪：接口响应中不出现该字段键（FR-WF-12 安全红线，非前端隐藏）。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════ 状态3：表单设计器 ═══════ -->
+      <div class="proto-note" style="margin-top:24px;">
+<b>页面 32 · 表单设计器</b>　从节点属性「去表单设计器」或表单模板管理进入（FR-WF-06）。① 左侧 <b>13 种控件</b>拖入画布；② 画布内字段可拖拽排序、复制、删除；③ 右侧属性面板编辑字段属性：<b>标识 key</b>（流程条件表达式与元数据绑定均引用它）、标签、必填、默认值、占位提示、校验规则（数值范围 / 长度 / 正则）、字段说明；④ 保存草稿后可<b>发布表单模板</b>，节点绑定的表单以模板版本生效。
+</div>
+
+      <div class="card">
+        <div class="flex-between" style="margin-bottom:12px;">
+          <div class="flex">
+            <button class="btn">← 返回</button>
+            <span style="font-size:16px; font-weight:600; margin-left:6px;">🧾 采购申请表单</span>
+            <span class="mono muted">f_purchase · v3</span>
+            <span class="tag tag--success">已发布</span>
+          </div>
+          <div class="btn-group">
+            <button class="btn">💾 保存草稿</button>
+            <button class="btn btn-primary">发布表单模板</button>
+          </div>
+        </div>
+
+        <div class="fd-wrap">
+          <!-- 左：控件库 -->
+          <div class="fd-left">
+            <div class="section-title mt0" style="margin-bottom:8px;">控件库</div>
+            <div class="fd-controls">
+              <div class="fd-ctrl">📝 单行文本</div>
+              <div class="fd-ctrl">📄 多行文本</div>
+              <div class="fd-ctrl">🔢 数字</div>
+              <div class="fd-ctrl">💰 金额</div>
+              <div class="fd-ctrl">📅 日期</div>
+              <div class="fd-ctrl">🕒 日期时间</div>
+              <div class="fd-ctrl">🔘 单选</div>
+              <div class="fd-ctrl">☑️ 多选</div>
+              <div class="fd-ctrl">🔽 下拉</div>
+              <div class="fd-ctrl">👤 人员选择</div>
+              <div class="fd-ctrl">🏢 部门选择</div>
+              <div class="fd-ctrl">📎 附件</div>
+              <div class="fd-ctrl">💡 说明文字</div>
+            </div>
+          </div>
+
+          <!-- 中：画布 -->
+          <div class="fd-canvas">
+            <div class="fd-field">
+              <div class="fd-ops"><span title="拖拽">⠿</span><span title="复制">⧉</span><span title="删除">✕</span></div>
+              <div class="fd-label">申请标题 <span class="hl">*</span></div>
+              <div class="input" style="background:#FAFBFC; color:var(--text-3);">请输入申请标题</div>
+              <div class="fd-key">key: title · 单行文本</div>
+            </div>
+            <div class="fd-field selected">
+              <div class="fd-ops"><span title="拖拽">⠿</span><span title="复制">⧉</span><span title="删除">✕</span></div>
+              <div class="fd-label">申请金额 <span class="hl">*</span></div>
+              <div class="flex"><span style="color:var(--text-2);">¥</span><div class="input" style="background:#FAFBFC; color:var(--text-3);">请输入申请金额</div></div>
+              <div class="fd-key">key: amount · 金额 · 数值范围 0 ~ 1,000,000</div>
+            </div>
+            <div class="fd-field">
+              <div class="fd-ops"><span title="拖拽">⠿</span><span title="复制">⧉</span><span title="删除">✕</span></div>
+              <div class="fd-label">期望交付人</div>
+              <div class="select" style="background:#FAFBFC; color:var(--text-3); display:flex; align-items:center;">👤 搜索并选择人员（远程：mfp-org）</div>
+              <div class="fd-key">key: receiver · 人员选择</div>
+            </div>
+            <div class="fd-field">
+              <div class="fd-ops"><span title="拖拽">⠿</span><span title="复制">⧉</span><span title="删除">✕</span></div>
+              <div class="fd-label">采购清单</div>
+              <div class="upload-area" style="padding:14px; color:var(--text-3); font-size:12px;">📎 点击或拖拽上传附件</div>
+              <div class="fd-key">key: attachment · 附件</div>
+            </div>
+          </div>
+
+          <!-- 右：属性面板 -->
+          <div class="fd-right">
+            <div class="section-title mt0">字段属性 · 金额</div>
+            <div class="form-col" style="gap:10px;">
+              <div class="form-item required"><label>字段标签</label><input class="input" value="申请金额"></div>
+              <div class="form-item required"><label>字段标识 key</label><input class="input mono" value="amount"><span class="form-tip">条件表达式 / 元数据绑定引用此 key，发布后不可改</span></div>
+              <div class="form-item"><label>控件类型</label><input class="input disabled" value="金额（decimal，统一两位精度）"></div>
+              <div class="flex"><label class="checkbox"><span class="box checked"></span>必填</label></div>
+              <div class="form-item"><label>默认值</label><input class="input" placeholder="可留空"></div>
+              <div class="form-item"><label>占位提示</label><input class="input" value="请输入申请金额"></div>
+              <div class="form-item"><label>数值范围</label>
+                <div class="form-row">
+                  <input class="input" value="0">
+                  <input class="input" value="1000000">
+                </div>
+                <span class="form-tip">最小值 ~ 最大值，超出时提交校验失败</span>
+              </div>
+              <div class="form-item"><label>字段说明</label><textarea class="textarea" style="min-height:48px;">用于排他网关条件与元数据同步（biz_purchase_order.total_amount）</textarea></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════ 状态4：元数据绑定 ═══════ -->
+      <div class="proto-note" style="margin-top:24px;">
+<b>页面 33 · 元数据绑定</b>　对关联业务的流程定义配置「表单字段 ↔ 业务表字段」映射（FR-WF-07）。① 绑定配置<b>随流程定义版本化</b>（示例绑定在 purchase_apply v3 上）；② 同步时机可配：审批通过时同步（默认）/ 节点处理时即时同步；③ 保存后平台经 Kafka 主题 <span class="mono">mfp-meta-sync</span> 发布同步事件（emp_id、bizType、bizId、字段映射值），由<b>业务侧消费落库</b>并回执更新同步状态，失败进入重试队列（3 次失败告警）。
+</div>
+
+      <div class="card">
+        <div class="flex-between" style="margin-bottom:12px;">
+          <div class="flex wrap">
+            <div class="form-item"><label>流程定义</label>
+              <select class="select" style="width:260px;"><option>🛒 采购申请 v3（purchase_apply · 已发布）</option><option>🛒 采购申请 v4（草稿）</option></select>
+            </div>
+            <div class="form-item"><label>同步时机</label>
+              <div class="flex" style="height:32px;">
+                <label class="radio"><span style="width:14px; height:14px; border:4px solid var(--primary); border-radius:50%; background:#fff; display:inline-block; box-sizing:border-box;"></span>审批通过时同步（默认）</label>
+                <label class="radio"><span style="width:14px; height:14px; border:1px solid var(--text-3); border-radius:50%; display:inline-block;"></span>节点处理时即时同步</label>
+              </div>
+            </div>
+          </div>
+          <div class="btn-group">
+            <button class="btn">＋ 添加绑定行</button>
+            <button class="btn btn-primary">保存绑定</button>
+          </div>
+        </div>
+
+        <div class="table-fix">
+        <table class="table">
+          <thead><tr><th>表单字段 key</th><th>字段名</th><th class="ops" style="text-align:center;">方向</th><th>业务表</th><th>业务字段</th><th>同步说明</th><th class="ops">操作</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="mono strong">title</td><td>申请标题</td>
+              <td class="ops" style="text-align:center; color:var(--primary);">⟶</td>
+              <td class="mono">biz_purchase_order</td><td class="mono">order_title</td>
+              <td class="muted">审批通过时写入采购订单标题</td>
+              <td class="ops"><button class="btn-text danger">删除</button></td>
+            </tr>
+            <tr>
+              <td class="mono strong">amount</td><td>申请金额</td>
+              <td class="ops" style="text-align:center; color:var(--primary);">⟶</td>
+              <td class="mono">biz_purchase_order</td><td class="mono">total_amount</td>
+              <td class="muted">decimal(12,2) 两位精度，审批通过时同步</td>
+              <td class="ops"><button class="btn-text danger">删除</button></td>
+            </tr>
+          </tbody>
+        </table>
+        </div>
+
+        <div class="alert alert-info mt16">🔗 同步链路：审批通过 → workflow 产出 <span class="mono">mfp-meta-sync</span> 事件 → 业务侧消费落库 → 回执主题更新同步状态 → 失败重试 3 次后告警（操作日志留痕）。</div>
+      </div>
+
+      <!-- ═══════ 状态5：发布校验未通过对话框 ═══════ -->
+      <div class="proto-note" style="margin-top:24px;">
+<b>页面 29 · 发布校验未通过（设计器内触发）</b>　点击【发布】或【校验】后存在未通过项时的状态。① 存在 ✗ 项时【确认发布】<b>禁用</b>；② <b>点击未通过行（或「定位」）</b>在画布中高亮并选中对应问题节点，直接在属性面板修复；③ 修复后重新校验，全部 ✓ 方可发布（全通过状态见 process-list.html 状态2）。
+</div>
+
+      <div class="demo-overlay align-center">
+        <div class="dialog wide">
+          <div class="dialog-header"><span>发布前校验结果 · 采购申请 v4（草稿）</span><span class="close">✕</span></div>
+          <div class="dialog-body">
+            <table class="table">
+              <thead><tr><th>校验项</th><th>结果</th><th class="ops">操作</th></tr></thead>
+              <tbody>
+                <tr><td>节点连通性（从开始节点到结束节点全部可达）</td><td><span class="tag tag--success">✓ 通过</span></td><td class="ops muted">—</td></tr>
+                <tr><td>至少存在一个审批节点</td><td><span class="tag tag--success">✓ 通过</span></td><td class="ops muted">—</td></tr>
+                <tr><td>节点「部门经理审批」表单已绑定（f_purchase）</td><td><span class="tag tag--success">✓ 通过</span></td><td class="ops muted">—</td></tr>
+                <tr style="background:var(--danger-light);"><td class="hl">节点「财务审批」未绑定表单</td><td><span class="tag tag--danger">✗ 未通过</span></td><td class="ops"><button class="btn-text danger">定位节点</button></td></tr>
+                <tr style="background:var(--danger-light);"><td class="hl">条件表达式 <span class="mono">amount &gt; 5000</span> 引用了不存在的字段 <span class="mono">amount1</span></td><td><span class="tag tag--danger">✗ 未通过</span></td><td class="ops"><button class="btn-text danger">定位连线</button></td></tr>
+              </tbody>
+            </table>
+            <div class="alert alert-danger" style="margin-top:12px;">⚠️ 共 <b>2</b> 项未通过，【确认发布】不可用。点击未通过项可定位到画布中的问题节点 / 连线，修复后重新校验。</div>
+          </div>
+          <div class="dialog-footer">
+            <button class="btn">取消</button>
+            <button class="btn">↻ 重新校验</button>
+            <button class="btn btn-primary" disabled>确认发布</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</body>
+</html>

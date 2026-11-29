@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>部门管理 · 功能平台原型</title>
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  /* 本页演示辅助样式（不影响共享 style.css）：树节点 hover 显示操作钮 */
+  .tree-item .node-ops { display: none; gap: 2px; margin-left: 4px; }
+  .tree-item:hover .node-ops { display: inline-flex; }
+  .tree-item.active .node-ops { display: inline-flex; }
+  .node-ops .btn-text { height: 20px; font-size: 12px; padding: 0 4px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="logo"><span class="logo-mark">▣</span> 功能平台</div>
+    <nav class="menu">
+      <div class="menu-item"><span class="icon">🏠</span> 工作台</div>
+      <div class="menu-item"><span class="icon">✅</span> 待办中心</div>
+      <div class="menu-group">管理</div>
+      <div class="menu-item"><span class="icon">👤</span> 人员管理</div>
+      <div class="menu-item active"><span class="icon">🏢</span> 部门管理</div>
+      <div class="menu-item sub active">部门结构</div>
+      <div class="menu-item"><span class="icon">📋</span> 流程管理</div>
+      <div class="menu-item"><span class="icon">⚙️</span> 系统管理</div>
+      <div class="menu-item"><span class="icon">👤</span> 个人中心</div>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <span class="crumb"><b>部门管理 · 部门结构</b></span>
+      <span class="spacer"></span>
+      <input class="input global-search" placeholder="搜索：姓名 / 工号 / 流程单">
+      <div class="top-icon">🔔<span class="badge">8</span></div>
+      <div class="user-chip">
+        <span class="avatar">张</span>
+        <span><div class="u-name">张三</div><div class="u-no">zhang san 00000001</div></span>
+      </div>
+    </header>
+
+    <div class="page">
+
+      <!-- ═══════ 页面 21：部门结构（左树右详情） ═══════ -->
+      <div class="proto-note">
+<b>页面 21 · 部门结构（树 + 详情）</b>　左树右详情。① 树节点层级 ≤ <b>8 层</b>，节点 <b>hover</b> 显示操作（＋子部门 / 编辑 / 停用 / 删除，当前选中节点常显）；② 存在成员或子部门时<b>禁止删除</b>（见下方「删除受限」对话框）；③ 支持按名称 / 编码模糊查询；④ 停用部门不可再被选为员工归属部门；⑤ 右侧详情含「成员 / 层级查询 / 管理层查询」三个 Tab（分别见页面 23 / 24 / 25）。
+</div>
+
+      <div style="display:flex; gap:16px; align-items:flex-start;">
+        <!-- 左：部门树 -->
+        <div class="card" style="width:310px; flex-shrink:0;">
+          <div class="card-title">部门树 <span class="sub">层级上限 8 层</span></div>
+          <div class="toolbar">
+            <div class="left"><button class="btn btn-primary btn-sm">＋ 新增部门</button></div>
+            <div class="right"><a class="btn btn-sm" href="#export-panel">⬇ 导出</a></div>
+          </div>
+          <input class="input" placeholder="按名称 / 编码模糊查询" style="margin-bottom:10px;">
+          <div class="tree">
+            <div class="tree-item"><span class="caret">▼</span> 🏢 <b>总公司</b><span class="tag tag--info tree-tag">120 人</span><span class="node-ops"><button class="btn-text">＋子部门</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button><button class="btn-text danger">删除</button></span></div>
+            <div class="tree-children">
+              <div class="tree-item"><span class="caret">▼</span> 📁 技术部<span class="tag tag--info tree-tag">46 人</span><span class="node-ops"><button class="btn-text">＋子部门</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button><button class="btn-text danger">删除</button></span></div>
+              <div class="tree-children">
+                <div class="tree-item"><span class="caret">▼</span> 📄 后端组<span class="tag tag--info tree-tag">18 人</span><span class="node-ops"><button class="btn-text">＋子部门</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button><button class="btn-text danger">删除</button></span></div>
+                <div class="tree-children">
+                  <div class="tree-item active"><span class="caret">·</span> 📄 平台组<span class="tag tag--primary tree-tag">8 人</span><span class="node-ops"><button class="btn-text">＋子部门</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button><button class="btn-text danger">删除</button></span></div>
+                </div>
+                <div class="tree-item"><span class="caret">·</span> 📄 前端组<span class="tag tag--info tree-tag">12 人</span><span class="node-ops"><button class="btn-text">＋子部门</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button><button class="btn-text danger">删除</button></span></div>
+              </div>
+              <div class="tree-item"><span class="caret">·</span> 📁 产品部<span class="tag tag--info tree-tag">15 人</span><span class="node-ops"><button class="btn-text">＋子部门</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button><button class="btn-text danger">删除</button></span></div>
+              <div class="tree-item"><span class="caret">▼</span> 📁 人事行政部<span class="tag tag--info tree-tag">12 人</span><span class="node-ops"><button class="btn-text">＋子部门</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button><button class="btn-text danger">删除</button></span></div>
+              <div class="tree-children">
+                <div class="tree-item"><span class="caret">·</span> 📄 人事组<span class="tag tag--info tree-tag">5 人</span><span class="node-ops"><button class="btn-text">＋子部门</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button><button class="btn-text danger">删除</button></span></div>
+                <div class="tree-item"><span class="caret">·</span> 📄 行政组<span class="tag tag--info tree-tag">7 人</span><span class="node-ops"><button class="btn-text">＋子部门</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button><button class="btn-text danger">删除</button></span></div>
+              </div>
+              <div class="tree-item"><span class="caret">·</span> 📁 财务部<span class="tag tag--info tree-tag">6 人</span><span class="node-ops"><button class="btn-text">＋子部门</button><button class="btn-text">编辑</button><button class="btn-text gray">停用</button><button class="btn-text danger">删除</button></span></div>
+            </div>
+          </div>
+          <div class="form-tip" style="margin-top:10px;">节点 hover 显示：＋子部门 / 编辑 / 停用 / 删除（选中节点常显，如「平台组」）</div>
+        </div>
+
+        <!-- 右：部门详情（基础信息 + Tab 入口） -->
+        <div class="card" style="flex:1; min-width:0;">
+          <div class="card-title">
+            <span>部门详情 · 平台组 <span class="sub">编码 D000100020001 · 第 4 层</span></span>
+            <span class="btn-group"><button class="btn btn-sm">编辑</button><button class="btn btn-sm btn-plain-danger">停用</button></span>
+          </div>
+          <table class="desc">
+            <tr><th>部门名称</th><td><b>平台组</b></td><th>部门编码</th><td class="mono">D000100020001</td></tr>
+            <tr><th>上级部门</th><td>后端组 <span class="muted mono">D00010002</span></td><th>负责人</th><td>李四 <span class="muted mono">li si 00000002</span></td></tr>
+            <tr><th>层级</th><td>第 4 层 <span class="muted">（上限 8 层）</span></td><th>排序号</th><td>1</td></tr>
+            <tr><th>状态</th><td><span class="tag tag--success"><span class="dot dot--success"></span>启用</span></td><th>成员数</th><td>8 人</td></tr>
+            <tr><th>描述</th><td colspan="3">负责平台核心服务与公共组件的开发维护，支撑各业务线接入。</td></tr>
+          </table>
+          <div class="tabs mt16">
+            <div class="tab active">成员（8）</div>
+            <div class="tab">层级查询</div>
+            <div class="tab">管理层查询</div>
+          </div>
+          <div class="form-tip">三个 Tab 的完整内容见下方「页面 23 / 24 / 25」。</div>
+        </div>
+      </div>
+
+      <!-- ═══════ 页面 23：成员 Tab ═══════ -->
+      <div class="proto-note">
+<b>页面 23 · 部门成员 Tab</b>　查看部门全部在职成员。① 「含子部门」开关开启后统计并展示下级部门成员（平台组暂无下级部门，此处为关闭态示意）；② <b>长工号为主展示</b>，姓名后括注短工号（赵六 <span class="mono">z00000004</span>）；③ 行操作「查看」进入员工详情抽屉（见 employee-list.html 页面 8）。
+</div>
+      <div class="card">
+        <div class="card-title"><span>部门详情 · 平台组（成员 Tab）</span><span class="tag tag--info">共 8 人</span></div>
+        <div class="tabs">
+          <div class="tab active">成员（8）</div>
+          <div class="tab">层级查询</div>
+          <div class="tab">管理层查询</div>
+        </div>
+        <div class="toolbar">
+          <div class="left flex">
+            <span class="switch"></span><span style="font-size:13px;">含子部门成员</span>
+            <span class="form-tip">开启后包含下级部门在职成员（平台组暂无下级部门）</span>
+          </div>
+          <div class="right">
+            <input class="input" placeholder="姓名 / 长工号 / 短工号" style="width:190px;">
+            <select class="select" style="width:140px;"><option>岗位：全部</option><option>后端开发</option><option>测试工程师</option></select>
+            <button class="btn btn-sm">查询</button>
+          </div>
+        </div>
+        <div class="table-fix">
+        <table class="table">
+          <thead><tr><th>工号（长）</th><th>姓名（短工号）</th><th>岗位</th><th>状态</th><th class="ops">操作</th></tr></thead>
+          <tbody>
+            <tr><td class="mono strong">li si 00000002</td><td>李四 <span class="muted">（l00000002）</span> <span class="tag tag--primary">负责人</span></td><td>后端开发</td><td><span class="tag tag--success">在职</span></td><td class="ops"><button class="btn-text">查看</button></td></tr>
+            <tr><td class="mono strong">zhou jiu 00000005</td><td>周九 <span class="muted">（z00000005）</span></td><td>后端开发</td><td><span class="tag tag--success">在职</span></td><td class="ops"><button class="btn-text">查看</button></td></tr>
+            <tr><td class="mono strong">wu shi 00000006</td><td>吴十 <span class="muted">（w00000006）</span></td><td>后端开发</td><td><span class="tag tag--success">在职</span></td><td class="ops"><button class="btn-text">查看</button></td></tr>
+            <tr><td class="mono strong">zhao liu 00000004</td><td>赵六 <span class="muted">（z00000004）</span></td><td>测试工程师</td><td><span class="tag tag--success">在职</span></td><td class="ops"><button class="btn-text">查看</button></td></tr>
+            <tr><td class="mono strong">zheng yi 00000007</td><td>郑一 <span class="muted">（z00000007）</span></td><td>后端开发</td><td><span class="tag tag--success">在职</span></td><td class="ops"><button class="btn-text">查看</button></td></tr>
+          </tbody>
+        </table>
+        </div>
+        <div class="pagination"><span>共 8 条 · 每页 10 条</span><button class="page-btn active">1</button></div>
+      </div>
+
+      <!-- ═══════ 页面 24：层级查询 Tab ═══════ -->
+      <div class="proto-note">
+<b>页面 24 · 层级查询 Tab</b>　① 顶部展示<b>完整上级路径</b>面包屑（可点击任一级跳转）；② <b>按层级深度筛选</b>下级子树：指定 N 时仅展示从当前部门向下第 1…N 层；③ 平台组暂无下级部门，故下附「技术部」选中时的下级子树示意。
+</div>
+      <div class="card">
+        <div class="card-title"><span>部门详情 · 平台组（层级查询 Tab）</span></div>
+        <div class="tabs">
+          <div class="tab">成员（8）</div>
+          <div class="tab active">层级查询</div>
+          <div class="tab">管理层查询</div>
+        </div>
+        <div class="section-title mt0">完整上级路径</div>
+        <div class="breadcrumb" style="font-size:14px;"><a class="link">总公司</a> ／ <a class="link">技术部</a> ／ <a class="link">后端组</a> ／ <b>平台组</b></div>
+        <div class="search-bar" style="align-items:flex-end;">
+          <div class="form-item">
+            <label>按层级深度筛选下级</label>
+            <select class="select" style="width:220px;"><option>全部下级（至第 8 层）</option><option>仅直接下级（1 层）</option><option>下钻 2 层</option><option>下钻 3 层</option></select>
+          </div>
+          <button class="btn btn-primary">查询</button>
+          <span class="form-tip" style="padding-bottom:8px;">指定深度 N 时，仅展示从当前部门向下第 1…N 层的子树（FR-DEPT-04）</span>
+        </div>
+        <div class="section-title">下级子树（平台组）</div>
+        <div class="empty-state" style="padding:24px 0;"><div class="icon">🗂️</div>平台组暂无下级部门</div>
+        <div class="section-title">示意：选中「技术部」时的下级子树（深度筛选 = 全部下级）</div>
+        <div class="tree">
+          <div class="tree-item active"><span class="caret">▼</span> 📁 技术部<span class="tag tag--info tree-tag">第 2 层 · 46 人</span></div>
+          <div class="tree-children">
+            <div class="tree-item"><span class="caret">▼</span> 📄 后端组<span class="tag tag--info tree-tag">第 3 层 · 18 人</span></div>
+            <div class="tree-children">
+              <div class="tree-item"><span class="caret">·</span> 📄 平台组<span class="tag tag--info tree-tag">第 4 层 · 8 人</span></div>
+            </div>
+            <div class="tree-item"><span class="caret">·</span> 📄 前端组<span class="tag tag--info tree-tag">第 3 层 · 12 人</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════ 页面 25：管理层查询 Tab ═══════ -->
+      <div class="proto-note">
+<b>页面 25 · 管理层查询 Tab</b>　从当前部门出发<b>向上追溯负责人链条</b>直至顶级（本部门负责人 → 上级部门负责人 → … → 总公司负责人，时间线自上而下由近及远）；中间层级未设置负责人时自动跳过并在结果中标注「（未设置，跳至上级）」。
+</div>
+      <div class="card">
+        <div class="card-title"><span>部门详情 · 平台组（管理层查询 Tab）</span><span class="sub">负责人链 · 共 4 级</span></div>
+        <div class="tabs">
+          <div class="tab">成员（8）</div>
+          <div class="tab">层级查询</div>
+          <div class="tab active">管理层查询</div>
+        </div>
+        <div class="timeline" style="max-width:640px;">
+          <div class="tl-item ok">
+            <div class="tl-title">平台组负责人 · 李四 <span class="muted mono">li si 00000002</span></div>
+            <div class="tl-meta">平台组 <span class="mono">D000100020001</span> · 第 4 层（当前部门）</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-title">后端组负责人 · 王五 <span class="muted mono">wang wu 00000003</span></div>
+            <div class="tl-meta">后端组 <span class="mono">D00010002</span> · 第 3 层（上级）</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-title">技术部负责人 · 张三 <span class="muted mono">zhang san 00000001</span></div>
+            <div class="tl-meta">技术部 <span class="mono">D0001</span> · 第 2 层</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-title">总公司负责人 · 刘总 <span class="muted mono">liu zong 00000010</span></div>
+            <div class="tl-meta">总公司 <span class="mono">D0000</span> · 第 1 层（顶级）</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════ 页面 22：新增 / 编辑部门对话框 ═══════ -->
+      <div class="proto-note">
+<b>页面 22 · 新增 / 编辑部门对话框</b>　新增与编辑共用。① 名称必填；② 上级部门通过部门树选择（停用部门不可选）；③ 部门编码按父编码自动生成、可手工修改（同级唯一）；④ 负责人使用人员选择器；⑤ <b>层级校验</b>：若所选上级已是第 8 层，禁止新增并提示「已达最大层级 8 层」（对话内红色警示条为该场景示例）；⑥ 删除校验见下一对话框。
+</div>
+      <div class="demo-overlay">
+        <div class="dialog wide">
+          <div class="dialog-header"><span>新增部门</span><span class="close">✕</span></div>
+          <div class="dialog-body">
+            <div class="form-tip mb8">编辑部门复用本对话框；编辑时名称 / 负责人 / 排序号 / 状态 / 描述可改。</div>
+            <div class="form-row">
+              <div class="form-col">
+                <div class="form-item required">
+                  <label>部门名称</label>
+                  <input class="input" placeholder="必填，如：存储组">
+                </div>
+                <div class="form-item">
+                  <label>部门编码</label>
+                  <input class="input mono" value="D000100020002">
+                  <span class="form-tip">按父编码自动生成，可修改；同级内唯一</span>
+                </div>
+                <div class="form-item">
+                  <label>排序号</label>
+                  <input class="input" value="2">
+                </div>
+                <div class="form-item">
+                  <label>状态</label>
+                  <div class="flex"><span class="switch on"></span><span style="font-size:13px;">启用</span></div>
+                </div>
+              </div>
+              <div class="form-col">
+                <div class="form-item required">
+                  <label>上级部门（树选择）</label>
+                  <div class="flex"><input class="input disabled" value="技术部 ／ 后端组" readonly><button class="btn">选择</button></div>
+                  <div style="border:1px solid var(--border); border-radius:6px; padding:8px; margin-top:6px;">
+                    <div class="tree" style="font-size:12px;">
+                      <div class="tree-item"><span class="caret">▼</span> 🏢 总公司</div>
+                      <div class="tree-children">
+                        <div class="tree-item"><span class="caret">▼</span> 📁 技术部</div>
+                        <div class="tree-children">
+                          <div class="tree-item active"><span class="caret">▼</span> 📄 后端组<span class="tag tag--success tree-tag">当前选择</span></div>
+                          <div class="tree-children">
+                            <div class="tree-item"><span class="caret">·</span> 📄 平台组<span class="tag tag--info tree-tag">第 4 层</span></div>
+                          </div>
+                          <div class="tree-item"><span class="caret">·</span> 📄 前端组</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <span class="form-tip">点击【选择】弹出部门树；停用部门不可被选为上级</span>
+                </div>
+                <div class="form-item">
+                  <label>负责人（人员选择器）</label>
+                  <div class="flex"><input class="input disabled" value="李四（li si 00000002）" readonly><button class="btn">选择人员</button></div>
+                </div>
+                <div class="form-item">
+                  <label>描述</label>
+                  <textarea class="textarea" placeholder>负责平台核心服务与公共组件的开发维护</textarea>
+                </div>
+              </div>
+            </div>
+            <div class="alert alert-danger" style="margin-top:14px;">⛔ <b>已达最大层级 8 层</b>：当所选上级部门已处于第 8 层时，禁止再新增下级部门（将形成第 9 层）。示例：选择「平台组／存储组（第 8 层）」作为上级时出现本提示，需改选其他上级或取消。</div>
+          </div>
+          <div class="dialog-footer"><button class="btn">取消</button><button class="btn btn-primary">保存</button></div>
+        </div>
+      </div>
+
+      <!-- ═══════ 页面 21 附：删除受限提示对话框 ═══════ -->
+      <div class="proto-note">
+<b>页面 21 附 · 删除受限提示对话框</b>　点击树节点「删除」时校验：存在<b>成员或子部门</b>即禁止删除（FR-DEPT-01），给出受限原因与替代操作「仅停用」；无成员且无子部门的空部门可直接删除（二次确认后执行）。
+</div>
+      <div class="demo-overlay align-center">
+        <div class="dialog" style="width:460px;">
+          <div class="dialog-header"><span>删除部门</span><span class="close">✕</span></div>
+          <div class="dialog-body">
+            <p style="font-size:13px; margin-bottom:10px;">确定要删除部门 <b>「人事行政部」</b>（<span class="mono">D0003</span>）吗？</p>
+            <div class="alert alert-warning">⚠️ 该部门下存在 <b>12 名成员</b> 与 <b>2 个子部门</b>，不能删除；可执行停用。</div>
+            <div class="form-tip">停用后：部门保留为只读，不可再被选为员工归属部门，历史数据不受影响。</div>
+          </div>
+          <div class="dialog-footer"><button class="btn">取消</button><button class="btn btn-warning">仅停用</button></div>
+        </div>
+      </div>
+
+      <!-- ═══════ 页面 26：导出 ═══════ -->
+      <div class="proto-note">
+<b>页面 26 · 信息导出</b>　部门树导出 / 部门成员导出（FR-DEPT-07）。① 提交后生成<b>异步任务</b>，不阻塞页面；② 任务完成后通过<b>站内信</b>通知并附下载链接；③ 任务进度与失败报告在「任务记录」中查看（见 employee-import.html 页面 20）。
+</div>
+      <div class="card" id="export-panel">
+        <div class="card-title"><span>信息导出</span><span class="sub">异步任务 · 完成后站内信通知</span></div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+          <div class="card" style="margin:0; border:1px solid var(--border);">
+            <div class="flex-between mb8"><b>🏢 部门树导出</b><span class="tag tag--primary">Excel</span></div>
+            <div class="form-tip" style="margin-bottom:10px;">导出内容：部门名称、编码、上级部门、完整层级路径、层级、负责人、排序号、状态</div>
+            <div class="form-row" style="align-items:flex-end;">
+              <div class="form-item" style="flex:1;">
+                <label>导出范围</label>
+                <select class="select"><option>全部部门</option><option>选中节点及其子树（后端组）</option></select>
+              </div>
+              <button class="btn btn-primary">生成导出任务</button>
+            </div>
+          </div>
+          <div class="card" style="margin:0; border:1px solid var(--border);">
+            <div class="flex-between mb8"><b>👥 部门成员导出</b><span class="tag tag--primary">Excel</span></div>
+            <div class="form-tip" style="margin-bottom:10px;">导出内容：长工号、姓名（短工号）、部门路径、岗位、状态、联系方式</div>
+            <div class="form-row" style="align-items:flex-end;">
+              <div class="form-item" style="flex:1;">
+                <label>导出范围</label>
+                <select class="select"><option>平台组（当前选中）</option><option>后端组及其子树</option></select>
+              </div>
+              <label class="checkbox" style="padding-bottom:7px;"><span class="box checked"></span> 含子部门成员</label>
+              <button class="btn btn-primary">生成导出任务</button>
+            </div>
+          </div>
+        </div>
+        <div class="alert alert-info mt8">📨 导出为<b>异步任务</b>：提交后立即返回，可在「任务记录」中查看状态与进度；任务完成后通过<b>站内信</b>通知并附下载链接，文件保留 7 天。</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</body>
+</html>

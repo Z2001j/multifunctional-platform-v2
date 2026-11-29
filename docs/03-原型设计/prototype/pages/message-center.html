@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>消息中心 · 功能平台原型</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- 侧边栏：消息中心无独立菜单模块，此处沿用「待办中心」上下文高亮 -->
+  <aside class="sidebar">
+    <div class="logo"><span class="logo-mark">▣</span> 功能平台</div>
+    <nav class="menu">
+      <div class="menu-item"><span class="icon">🏠</span> 工作台</div>
+      <div class="menu-item active"><span class="icon">✅</span> 待办中心</div>
+      <div class="menu-item sub">待办 <span class="tag tag--danger" style="margin-left:auto;">5</span></div>
+      <div class="menu-item sub">已办</div>
+      <div class="menu-item sub">我发起的</div>
+      <div class="menu-item sub">抄送我的</div>
+      <div class="menu-group">管理</div>
+      <div class="menu-item"><span class="icon">👤</span> 人员管理</div>
+      <div class="menu-item"><span class="icon">🏢</span> 部门管理</div>
+      <div class="menu-item"><span class="icon">📋</span> 流程管理</div>
+      <div class="menu-item"><span class="icon">⚙️</span> 系统管理</div>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <span class="crumb"><b>消息中心</b></span>
+      <span class="spacer"></span>
+      <input class="input global-search" placeholder="搜索：姓名 / 工号 / 流程单">
+      <div class="top-icon">🔔<span class="badge">12</span></div>
+      <div class="user-chip">
+        <span class="avatar">张</span>
+        <span><div class="u-name">张三</div><div class="u-no">zhang san 00000001</div></span>
+      </div>
+    </header>
+
+    <div class="page">
+
+      <!-- ═══════ 状态1：消息列表 ═══════ -->
+      <div class="proto-note">
+<b>页面 40 · 消息列表</b>　消息中心无独立侧边栏菜单，入口为<b>顶栏铃铛</b>：🔔 角标未读数 = 本列表未读总数（当前 12），每 <b>30 秒轮询</b>刷新并展示最近消息（FR-MSG-01）。① 筛选 Tab：全部 / 未读 / 待办提醒 / 流程结果 / 问卷 / 系统公告；② 未读消息行首蓝点标识；③ <b>待办提醒类消息点击【查看】直达审批处理页（页面 37）</b>，问卷类直达填写页（页面 39），流程结果类跳转实例详情；④【全部已读】一键标记当前用户全部未读；⑤ 消息由消息模板渲染生成（对应关系见下方联动说明卡）。
+</div>
+
+      <div class="card">
+        <div class="tabs">
+          <div class="tab active">全部</div>
+          <div class="tab">未读 <span class="count">12</span></div>
+          <div class="tab">待办提醒</div>
+          <div class="tab">流程结果</div>
+          <div class="tab">问卷</div>
+          <div class="tab">系统公告</div>
+        </div>
+        <div class="toolbar">
+          <div class="left">
+            <span class="muted" style="font-size:13px;">共 26 条 · 未读 <b class="hl">12</b> 条</span>
+          </div>
+          <div class="right">
+            <select class="select" style="width:120px; height:28px;"><option>全部渠道</option><option>站内信</option><option>邮件</option></select>
+            <button class="btn">✔ 全部已读</button>
+          </div>
+        </div>
+        <div class="table-fix">
+          <table class="table">
+            <thead>
+              <tr><th>类型</th><th>消息标题</th><th>时间</th><th class="ops">操作</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="white-space:nowrap;"><span class="dot dot--primary"></span><span class="tag tag--warning">待办提醒</span></td>
+                <td><b>您有一条新的待办：采购申请-部门经理审批，发起人 张三(zhang san 00000001)</b></td>
+                <td class="muted" style="white-space:nowrap;">11-29 09:32</td>
+                <td class="ops"><button class="btn btn-text">查看</button></td>
+              </tr>
+              <tr>
+                <td style="white-space:nowrap;"><span class="dot dot--primary"></span><span class="tag tag--warning">待办提醒</span></td>
+                <td><b>您有一条新的待办：服务器采购审批，发起人 李四(li si 00000002)</b>（已催办 2 次）</td>
+                <td class="muted" style="white-space:nowrap;">11-28 16:40</td>
+                <td class="ops"><button class="btn btn-text">查看</button></td>
+              </tr>
+              <tr>
+                <td style="white-space:nowrap;"><span class="dot dot--primary"></span><span class="tag tag--primary">流程结果</span></td>
+                <td><b>您发起的「服务器采购申请」已通过部门经理审批，当前节点：财务审批</b></td>
+                <td class="muted" style="white-space:nowrap;">11-27 15:05</td>
+                <td class="ops"><button class="btn btn-text">查看</button></td>
+              </tr>
+              <tr>
+                <td style="white-space:nowrap;"><span class="dot dot--primary"></span><span class="tag tag--success">问卷</span></td>
+                <td><b>张三邀请您填写问卷「2026年度员工满意度调查」，截止 2026-12-05 18:00</b></td>
+                <td class="muted" style="white-space:nowrap;">11-25 10:00</td>
+                <td class="ops"><button class="btn btn-text">查看</button></td>
+              </tr>
+              <tr>
+                <td style="white-space:nowrap;"><span style="display:inline-block; width:11px;"></span><span class="tag tag--info">系统公告</span></td>
+                <td><span class="muted">平台 V1.0 上线安排：11 月 30 日 22:00 - 23:00 停机维护</span></td>
+                <td class="muted" style="white-space:nowrap;">11-20 18:00</td>
+                <td class="ops"><button class="btn btn-text">查看</button></td>
+              </tr>
+              <tr>
+                <td style="white-space:nowrap;"><span style="display:inline-block; width:11px;"></span><span class="tag tag--primary">流程结果</span></td>
+                <td><span class="muted">您的「用章申请-合同章」已办结，全部节点处理完成</span></td>
+                <td class="muted" style="white-space:nowrap;">11-19 11:20</td>
+                <td class="ops"><button class="btn btn-text">查看</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <span>共 26 条</span>
+          <span class="page-btn">«</span>
+          <span class="page-btn active">1</span>
+          <span class="page-btn">2</span>
+          <span class="page-btn">3</span>
+          <span class="page-btn">»</span>
+        </div>
+      </div>
+
+      <!-- ═══════ 状态2：消息模板联动说明卡 ═══════ -->
+      <div class="proto-note" style="margin-top:24px;">
+<b>页面 40 · 消息模板联动说明</b>　消息由<b>消息模板</b>渲染生成（模板在「系统管理 › 消息模板管理」维护，页面 45）。模板编码与业务事件一一对应：todo_arrive（待办到达）/ approve_result（流程结果）/ urge（催办提醒）/ survey_invite（问卷邀请）；模板内容中的 <span class="hl">${变量}</span>（如 ${发起人}、${标题}）在模板管理维护，发送时由平台按上下文渲染；节点时限到期自动触发催办（urge）消息并累加催办次数。
+</div>
+
+      <div class="card">
+        <div class="card-title">消息模板 ↔ 消息对应关系 <span class="sub">模板维护入口：系统管理 › 消息模板管理（页面 45）</span></div>
+        <div class="table-fix">
+          <table class="table">
+            <thead>
+              <tr><th>模板编码</th><th>渠道</th><th>模板内容（${变量} 高亮）</th><th>渲染后消息示例（对应本页列表）</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">todo_arrive</td>
+                <td><span class="tag tag--info">站内信</span></td>
+                <td>您有一条新的待办：<span class="hl">${标题}</span>，发起人 <span class="hl">${发起人}</span></td>
+                <td class="muted">您有一条新的待办：采购申请-部门经理审批，发起人 张三(zhang san 00000001)</td>
+              </tr>
+              <tr>
+                <td class="mono">approve_result</td>
+                <td><span class="tag tag--info">站内信</span></td>
+                <td>您<span class="hl">${动作}</span>的流程「<span class="hl">${标题}</span>」<span class="hl">${结果}</span>，当前节点：<span class="hl">${节点名}</span></td>
+                <td class="muted">您发起的流程「服务器采购申请」已通过审批，当前节点：财务审批</td>
+              </tr>
+              <tr>
+                <td class="mono">urge</td>
+                <td><span class="tag tag--info">站内信</span></td>
+                <td><span class="hl">${催办人}</span>催办：请尽快处理「<span class="hl">${标题}</span>」（已催办 <span class="hl">${催办次数}</span> 次）</td>
+                <td class="muted">李四催办：请尽快处理「服务器采购审批」（已催办 2 次）</td>
+              </tr>
+              <tr>
+                <td class="mono">survey_invite</td>
+                <td><span class="tag tag--info">站内信 / 邮件</span></td>
+                <td><span class="hl">${发起人}</span>邀请您填写问卷「<span class="hl">${标题}</span>」，截止 <span class="hl">${截止时间}</span></td>
+                <td class="muted">张三邀请您填写问卷「2026年度员工满意度调查」，截止 2026-12-05 18:00</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="alert alert-info mt8" style="margin-bottom:0;">
+          变量说明：<span class="mono">${发起人}</span> <span class="mono">${流程名}</span> <span class="mono">${节点名}</span> <span class="mono">${标题}</span> <span class="mono">${待办链接}</span> <span class="mono">${截止时间}</span> 等变量统一在「系统管理 › 消息模板管理」维护（页面 45）；发送时按上下文替换，未配置的变量按空字符串处理；${待办链接} 支撑待办提醒消息直达处理页。
+        </div>
+      </div>
+
+      <!-- ═══════ 状态2 续：空态 ═══════ -->
+      <div class="proto-note" style="margin-top:24px;">
+<b>页面 40 · 空态（筛选无结果）</b>　切换筛选（如「未读 + 系统公告」）无匹配时展示空态；执行【全部已读】后未读 Tab 亦为此空态；提供去其它筛选的引导文案。
+</div>
+      <div class="card">
+        <div class="tabs">
+          <div class="tab">全部</div>
+          <div class="tab active">未读</div>
+          <div class="tab">待办提醒</div>
+          <div class="tab">流程结果</div>
+          <div class="tab">问卷</div>
+          <div class="tab active">系统公告</div>
+        </div>
+        <div class="empty-state">
+          <div class="icon">📭</div>
+          <div>暂无匹配的消息</div>
+          <div class="form-tip mt8">当前筛选：未读 · 系统公告　可切换类型 Tab，或点击【全部已读】后查看历史消息</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</body>
+</html>

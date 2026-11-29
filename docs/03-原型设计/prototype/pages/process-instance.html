@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>流程实例 · 功能平台原型</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- 侧边栏：流程管理模块 -->
+  <aside class="sidebar">
+    <div class="logo"><span class="logo-mark">▣</span> 功能平台</div>
+    <nav class="menu">
+      <div class="menu-item"><span class="icon">🏠</span> 工作台</div>
+      <div class="menu-item"><span class="icon">✅</span> 待办中心</div>
+      <div class="menu-group">管理</div>
+      <div class="menu-item"><span class="icon">👤</span> 人员管理</div>
+      <div class="menu-item"><span class="icon">🏢</span> 部门管理</div>
+      <div class="menu-item active"><span class="icon">📋</span> 流程管理</div>
+      <div class="menu-item sub">流程定义</div>
+      <div class="menu-item sub active">流程实例</div>
+      <div class="menu-item"><span class="icon">⚙️</span> 系统管理</div>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <span class="crumb">流程管理 / <b>流程实例</b></span>
+      <span class="spacer"></span>
+      <input class="input global-search" placeholder="搜索：姓名 / 工号 / 流程单">
+      <div class="top-icon">🔔<span class="badge">8</span></div>
+      <div class="user-chip">
+        <span class="avatar">张</span>
+        <span><div class="u-name">张三</div><div class="u-no">zhang san 00000001</div></span>
+      </div>
+    </header>
+
+    <div class="page">
+
+      <!-- ═══════ 状态1：流程实例列表（管理员全量视角） ═══════ -->
+      <div class="proto-note">
+<b>页面 34 · 流程实例列表（管理员全量视角）</b>　普通用户仅能在待办中心看到与自己相关的实例（FR-WF-12 流程级权限：发起人 / 当前处理人 / 历史处理人 / 被授权角色群组 / 抄送人）；本页为管理员<b>全量视角</b>，可按标题 / 发起人 / 流程 / 状态 / 时间筛选。① 操作：<b>详情</b>、<b>催办</b>（向当前节点处理人发催办消息并累加次数，仅运行中可用）、<b>撤单</b>（btn-plain-danger，需权限，见状态3）；② 已办结 / 已撤单 / 已终止实例仅可查看详情。
+</div>
+
+      <div class="card">
+        <div class="search-bar">
+          <div class="form-item"><label>标题</label><input class="input" style="width:200px;" placeholder="按实例标题模糊搜索"></div>
+          <div class="form-item"><label>发起人</label><input class="input" style="width:160px;" placeholder="姓名 / 长短工号"></div>
+          <div class="form-item"><label>流程名</label><select class="select" style="width:160px;"><option>全部流程</option><option>采购申请</option><option>用章申请</option><option>服务器报修</option><option>年度满意度调查</option></select></div>
+          <div class="form-item"><label>状态</label><select class="select" style="width:120px;"><option>全部状态</option><option>运行中</option><option>已办结</option><option>已撤单</option><option>已终止</option></select></div>
+          <div class="form-item"><label>发起时间</label><input class="input" style="width:210px;" value="2026-11-01 ~ 2026-11-29"></div>
+          <button class="btn btn-primary">查询</button>
+          <button class="btn">重置</button>
+        </div>
+
+        <div class="toolbar">
+          <div class="left muted" style="font-size:12px;">管理员视角：显示平台全部实例</div>
+          <div class="right muted" style="font-size:12px;">共 56 条 · 运行中 18</div>
+        </div>
+
+        <div class="table-fix">
+        <table class="table">
+          <thead><tr>
+            <th>实例 ID</th><th>标题</th><th>流程（版本）</th><th>业务分类</th><th>发起人</th><th>当前节点</th><th>状态</th><th>发起时间</th><th class="ops">操作</th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <td class="mono strong">PI202611280001</td>
+              <td><b>采购服务器与存储设备</b></td>
+              <td>采购申请 <span class="mono muted">v3</span></td>
+              <td><span class="tag tag--primary">采购</span></td>
+              <td>张三（zhang san 00000001）</td>
+              <td>财务审批</td>
+              <td><span class="tag tag--primary"><span class="dot dot--primary"></span>运行中</span></td>
+              <td>2026-11-28 09:32</td>
+              <td class="ops"><button class="btn-text">详情</button><button class="btn-text">催办</button><button class="btn-sm btn-plain-danger" style="margin-left:4px;">撤单</button></td>
+            </tr>
+            <tr>
+              <td class="mono strong">PI202611270014</td>
+              <td><b>销售合同用章申请（#2026-118）</b></td>
+              <td>用章申请 <span class="mono muted">v1</span></td>
+              <td><span class="tag tag--info">MANUAL</span></td>
+              <td>李四（li si 00000002）</td>
+              <td>部门经理审批</td>
+              <td><span class="tag tag--primary"><span class="dot dot--primary"></span>运行中</span></td>
+              <td>2026-11-27 14:05</td>
+              <td class="ops"><button class="btn-text">详情</button><button class="btn-text">催办</button><button class="btn-sm btn-plain-danger" style="margin-left:4px;">撤单</button></td>
+            </tr>
+            <tr>
+              <td class="mono strong">PI202611260032</td>
+              <td><b>办公用品月度采购</b></td>
+              <td>采购申请 <span class="mono muted">v3</span></td>
+              <td><span class="tag tag--primary">采购</span></td>
+              <td>王五（wang wu 00000003）</td>
+              <td class="muted">—</td>
+              <td><span class="tag tag--success"><span class="dot dot--success"></span>已办结</span></td>
+              <td>2026-11-26 10:11</td>
+              <td class="ops"><button class="btn-text">详情</button></td>
+            </tr>
+            <tr>
+              <td class="mono strong">PI202611250021</td>
+              <td class="muted">会议室投影仪采购（发起人撤单）</td>
+              <td>采购申请 <span class="mono muted">v2</span></td>
+              <td><span class="tag tag--primary">采购</span></td>
+              <td>赵六（z00000004）</td>
+              <td class="muted">—</td>
+              <td><span class="tag tag--info"><span class="dot dot--info"></span>已撤单</span></td>
+              <td>2026-11-25 16:40</td>
+              <td class="ops"><button class="btn-text">详情</button></td>
+            </tr>
+            <tr>
+              <td class="mono strong">PI202611240008</td>
+              <td class="muted">生产服务器故障报修（管理员终止）</td>
+              <td>服务器报修 <span class="mono muted">v2</span></td>
+              <td><span class="tag tag--warning">其它</span></td>
+              <td>张三（zhang san 00000001）</td>
+              <td class="muted">—</td>
+              <td><span class="tag tag--danger"><span class="dot dot--danger"></span>已终止</span></td>
+              <td>2026-11-24 08:55</td>
+              <td class="ops"><button class="btn-text">详情</button></td>
+            </tr>
+          </tbody>
+        </table>
+        </div>
+
+        <div class="pagination"><span>共 56 条</span><button class="page-btn">‹</button><button class="page-btn active">1</button><button class="page-btn">2</button><button class="page-btn">3</button><button class="page-btn">›</button><select class="select" style="width:88px; height:28px;"><option>20条/页</option><option>50条/页</option></select></div>
+      </div>
+
+      <!-- ═══════ 状态2：实例详情页 ═══════ -->
+      <div class="proto-note" style="margin-top:24px;">
+<b>页面 35 · 实例详情（新页面式布局）</b>　仅流程级权限内人员可见（本示例：查看者 = 赵六 z00000004，财务审批当前处理人）。① <b>表单数据</b>：按字段权限渲染，旁边给出<b>字段级权限对照</b>——若查看者为非相关人且 <span class="mono">amount</span> 配置 <span class="mono">view=related</span>，则接口响应中<b>不出现 amount 键</b>（服务端裁剪，前端无该字段，而非仅前端隐藏，FR-WF-12 安全红线）；导出同样执行字段级过滤。② <b>审批轨迹</b>：时间线展示处理人、动作、意见与耗时。③ 底部按钮区随「当前用户视角 + 节点按钮配置」渲染。
+</div>
+
+      <div class="breadcrumb">流程管理 / 流程实例 / <b>实例详情</b></div>
+
+      <!-- 实例头卡 -->
+      <div class="card">
+        <div class="flex-between" style="margin-bottom:10px;">
+          <div class="flex">
+            <span style="font-size:17px; font-weight:600;">采购服务器与存储设备</span>
+            <span class="tag tag--primary"><span class="dot dot--primary"></span>运行中</span>
+          </div>
+          <div class="btn-group">
+            <button class="btn">🔔 催办</button>
+            <button class="btn btn-plain-danger">撤单</button>
+            <button class="btn">⬇ 导出</button>
+          </div>
+        </div>
+        <div class="desc" style="border:1px solid var(--border-light); border-radius:6px;">
+          <tr><th>实例 ID</th><td class="mono">PI202611280001</td><th>流程</th><td>🛒 采购申请 <span class="mono muted">v3</span>（purchase_apply）</td></tr>
+          <tr><th>发起人</th><td>张三（zhang san 00000001 · 技术部）</td><th>当前节点</th><td><b>财务审批</b>（或签 · 角色 FINANCE）</td></tr>
+          <tr><th>发起时间</th><td>2026-11-28 09:32</td><th>业务分类</th><td><span class="tag tag--primary">采购</span>　<span class="form-tip">bizType=PROCURE · bizId=PO-2026-0118</span></td></tr>
+        </div>
+        <div class="form-tip mt8">⬇ 导出说明：导出实例数据（表单 JSON + 轨迹）执行<b>字段级权限过滤</b>，查看者无权查看的字段不出现在导出文件中。</div>
+      </div>
+
+      <div style="display:flex; gap:16px; align-items:stretch;">
+        <!-- 区块① 表单数据 -->
+        <div class="card" style="flex:1.2; margin-bottom:16px;">
+          <div class="card-title">表单数据 <span class="sub">f_purchase · 采购申请表单</span></div>
+          <table class="desc">
+            <tr><th>申请标题</th><td>采购服务器与存储设备</td></tr>
+            <tr><th>申请金额</th><td><b style="color:var(--primary);">¥ 8,000.00</b>　<span class="form-tip">查看者为当前处理人（相关人），可查看</span></td></tr>
+            <tr><th>期望交付人</th><td>李四（li si 00000002 · 后端开发）</td></tr>
+            <tr><th>附件</th><td>📎 <a class="link">采购清单.pdf</a>（2.1 MB）</td></tr>
+          </table>
+        </div>
+
+        <!-- 对照卡片：字段级权限演示 -->
+        <div class="card" style="flex:1; margin-bottom:16px;">
+          <div class="card-title">字段级权限对照演示 <span class="sub">FR-WF-12 安全红线</span></div>
+          <div class="alert alert-info">若查看者为<b>非相关人</b>且 <span class="mono">amount</span> 配置 <span class="mono">view=related</span>：接口响应中<b>不出现 amount 键</b>（服务端裁剪，前端无该字段），表单提交时服务端同样忽略其无权编辑的字段。</div>
+          <table class="desc">
+            <tr><th>申请标题</th><td>采购服务器与存储设备</td></tr>
+            <tr><th>申请金额</th><td class="muted">（无权限查看）</td></tr>
+            <tr><th>期望交付人</th><td>李四（li si 00000002 · 后端开发）</td></tr>
+          </table>
+          <div class="form-tip mt8">对照说明：真实接口响应报文中不含 <span class="mono">"amount"</span> 键；原型此处保留行以便对照，实际渲染时该行不存在。无权访问整个实例时返回 <span class="mono">403</span>。</div>
+        </div>
+      </div>
+
+      <!-- 区块② 审批轨迹 -->
+      <div class="card">
+        <div class="card-title">审批轨迹 <span class="sub">流转历史 · 处理意见留痕</span></div>
+        <div class="timeline">
+          <div class="tl-item ok">
+            <div class="tl-title">发起人提交 <span class="tag tag--success">已提交</span></div>
+            <div class="tl-meta">张三（zhang san 00000001）· 2026-11-28 09:32 · 耗时 —</div>
+            <div class="tl-body">处理意见：急用，请尽快审批。</div>
+          </div>
+          <div class="tl-item ok">
+            <div class="tl-title">部门经理审批 · 同意 <span class="tag tag--success">AGREED</span></div>
+            <div class="tl-meta">王五（wang wu 00000003）· 2026-11-28 13:45 · 耗时 4h13m</div>
+            <div class="tl-body">处理意见：预算范围内，同意采购，请财务复核付款安排。</div>
+          </div>
+          <div class="tl-item">
+            <div class="tl-title">财务审批 · 待处理 <span class="tag tag--primary">当前节点</span></div>
+            <div class="tl-meta">赵六（z00000004）· 2026-11-28 13:46 到达 · 时限 48h（2026-11-30 13:45 前）· 已催办 0 次</div>
+            <div class="tl-body">或签（角色 FINANCE 任一处理）· 等待处理中</div>
+          </div>
+        </div>
+
+        <!-- 底部按钮区（当前用户视角：赵六 = 财务审批处理人） -->
+        <div class="section-title">当前用户视角可用按钮（赵六 · 财务审批处理人）</div>
+        <div class="form-item mb8">
+          <label>处理意见</label>
+          <textarea class="textarea" placeholder="请输入处理意见（同意/驳回时必填，随轨迹留痕）"></textarea>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-success">✓ 同意</button>
+          <button class="btn btn-danger">✕ 驳回</button>
+          <button class="btn">👤 转审</button>
+          <button class="btn">💾 保存</button>
+          <button class="btn-text">🔔 催办</button>
+        </div>
+        <div class="form-tip mt8">按钮集由节点「按钮」配置 + 显示规则（状态 / 角色 / 节点）渲染；转审将生成转办记录并留痕。</div>
+      </div>
+
+      <!-- ═══════ 状态3：撤单确认对话框 ═══════ -->
+      <div class="proto-note" style="margin-top:24px;">
+<b>页面 34 · 撤单确认对话框</b>　列表行「撤单」或实例详情「撤单」触发（需<b>管理员或发起人</b>权限，撤单 ≠ 撤回：撤单为作废整个实例，撤回为取回尚未处理的任务）。① <b>撤单原因必填</b>，随操作日志留痕；② 后果：实例终止、全部待办任务作废（事件广播）、系统通知发起人与全部处理人；③ 防误操作：输入「确认」二字后【确认撤单】按钮才可用。
+</div>
+
+      <div class="demo-overlay align-center">
+        <div class="dialog">
+          <div class="dialog-header"><span>撤单确认</span><span class="close">✕</span></div>
+          <div class="dialog-body">
+            <div class="desc" style="border:1px solid var(--border-light); border-radius:6px; margin-bottom:14px;">
+              <tr><th>实例</th><td><b>采购服务器与存储设备</b></td></tr>
+              <tr><th>实例 ID</th><td class="mono">PI202611280001</td></tr>
+              <tr><th>流程</th><td>采购申请 v3 · 当前节点：财务审批（赵六 z00000004 待处理）</td></tr>
+            </div>
+
+            <div class="alert alert-danger">⚠️ 撤单后果：<br>① 实例<b>立即终止</b>，流程状态变为「已撤单」，<b>不可恢复</b>；<br>② <b>全部待办任务作废</b>（含财务审批待办）；<br>③ 系统通知<b>发起人</b>与<b>全部处理人</b>（含已处理与待处理人员）；<br>④ 撤单操作记入操作日志（操作人 / 时间 / 原因）。</div>
+
+            <div class="form-col">
+              <div class="form-item required">
+                <label>撤单原因</label>
+                <textarea class="textarea" placeholder="请填写撤单原因（必填，将通知相关人员并留痕）"></textarea>
+              </div>
+              <div class="form-item required">
+                <label>请输入「确认」以启用撤单按钮</label>
+                <input class="input" placeholder="输入：确认">
+                <span class="form-tip">输入「确认」二字后，下方按钮方可点击</span>
+              </div>
+            </div>
+          </div>
+          <div class="dialog-footer">
+            <button class="btn">取消</button>
+            <button class="btn btn-danger" disabled>确认撤单</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</body>
+</html>

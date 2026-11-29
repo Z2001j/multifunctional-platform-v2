@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>个人中心 · 功能平台原型</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="logo"><span class="logo-mark">▣</span> 功能平台</div>
+    <nav class="menu">
+      <div class="menu-item"><span class="icon">🏠</span> 工作台</div>
+      <div class="menu-item"><span class="icon">✅</span> 待办中心</div>
+      <div class="menu-group">管理</div>
+      <div class="menu-item"><span class="icon">👤</span> 人员管理</div>
+      <div class="menu-item"><span class="icon">🏢</span> 部门管理</div>
+      <div class="menu-item"><span class="icon">📋</span> 流程管理</div>
+      <div class="menu-item"><span class="icon">⚙️</span> 系统管理</div>
+      <div class="menu-item active"><span class="icon">👤</span> 个人中心</div>
+      <div class="menu-item sub active">个人信息</div>
+      <div class="menu-item sub">修改密码</div>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <span class="crumb"><b>个人中心 · 个人信息</b></span>
+      <span class="spacer"></span>
+      <input class="input global-search" placeholder="搜索：姓名 / 工号 / 流程单">
+      <div class="top-icon">🔔<span class="badge">8</span></div>
+      <div class="user-chip">
+        <span class="avatar">张</span>
+        <span><div class="u-name">张三</div><div class="u-no">zhang san 00000001</div></span>
+      </div>
+    </header>
+
+    <div class="page">
+
+      <!-- ═══════ 页面 47：个人信息（查看态） ═══════ -->
+      <div class="proto-note">
+<b>页面 47 · 个人信息</b>　本人档案查看态（FR-ME-01）。① <b>长工号</b>为全平台身份主展示，突出呈现；短工号 / 账号、平台人员 ID 一并展示；② <b>手机号 / 邮箱本人可编辑</b>（保存时全平台唯一性校验）；③ 工号相关字段（长 / 短工号、平台人员 ID、部门、岗位、入职日期等）由管理员维护，本人不可改；④ 修改密码入口见「安全信息」卡（对话框见页面 48）。
+</div>
+
+      <!-- 顶部档案卡 -->
+      <div class="card" style="display:flex; gap:20px; align-items:center;">
+        <span class="avatar" style="width:64px; height:64px; font-size:26px;">张</span>
+        <div style="flex:1; min-width:0;">
+          <div class="flex wrap">
+            <span style="font-size:20px; font-weight:700;">张三</span>
+            <span class="tag tag--success"><span class="dot dot--success"></span>在职</span>
+            <span class="tag tag--primary">技术部负责人</span>
+          </div>
+          <div class="mono" style="font-size:18px; font-weight:700; color:var(--primary); margin-top:6px;">zhang san 00000001</div>
+          <div class="form-tip">长工号 · 全平台唯一身份标识（主展示）</div>
+          <div class="flex wrap mt8">
+            <span class="tag tag--info">短工号 / 账号：z00000001</span>
+            <span class="tag tag--info">平台人员 ID：10000000001</span>
+            <span class="tag tag--info">部门 / 岗位：技术部 / 技术经理</span>
+            <span class="tag tag--info">入职日期：2019-03-18</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 基本信息卡 -->
+      <div class="card">
+        <div class="card-title">基本信息 <span class="sub">手机号 / 邮箱本人可修改</span></div>
+        <table class="desc">
+          <tr><th>出生年月</th><td>1990-05</td><td></td></tr>
+          <tr><th>家庭住址</th><td>上海市浦东新区张江高科技园区博云路 2 号</td><td></td></tr>
+          <tr>
+            <th>手机号</th>
+            <td><span class="strong">138****2233</span> <span class="tag tag--success">已验证</span></td>
+            <td><button class="btn-text">✏️ 编辑</button><div class="form-tip">本人可修改；保存时全平台唯一性校验，重复则阻断</div></td>
+          </tr>
+          <tr>
+            <th>邮箱</th>
+            <td>zhangsan@company.com</td>
+            <td><button class="btn-text">✏️ 编辑</button><div class="form-tip">本人可修改；保存时全平台唯一性校验</div></td>
+          </tr>
+        </table>
+      </div>
+
+      <!-- 安全信息卡 -->
+      <div class="card">
+        <div class="card-title">安全信息</div>
+        <table class="desc">
+          <tr><th>上次登录</th><td>2026-11-28 18:42</td><td></td></tr>
+          <tr><th>上次登录 IP</th><td class="mono">10.20.30.40（内网）</td><td></td></tr>
+          <tr>
+            <th>登录密码</th>
+            <td>上次修改：2026-06-01</td>
+            <td><a class="btn btn-sm btn-primary" href="#pwd-dialog">修改密码</a></td>
+          </tr>
+        </table>
+        <div class="alert alert-info mt8">🔒 工号相关字段（长工号、短工号、平台人员 ID、部门、岗位、入职日期）由管理员在「人员管理」中统一维护，<b>本人不可修改</b>；换工号 / 转岗 / 离职请由 HR 通过对应流程办理（见 employee-list.html 页面 8 / 10 / 16）。</div>
+      </div>
+
+      <!-- ═══════ 页面 48：修改密码对话框 ═══════ -->
+      <div class="proto-note">
+<b>页面 48 · 修改密码</b>　个人中心主动改密（FR-ME-02）。① 旧密码校验通过方可提交，连续 5 次旧密码错误锁定 30 分钟；② 新密码强度：<b>≥ 8 位且同时包含字母与数字</b>，输入时展示实时强度条（弱 / 中 / 强，本页示意「中」）；③ 两次输入须一致；④ <b>首次登录强制改密（pwd_changed=0）复用同一接口</b>，不可跳过（见 login.html 页面 3）；⑤ 改密成功后其他已登录会话下线。
+</div>
+      <div class="demo-overlay align-center" id="pwd-dialog">
+        <div class="dialog" style="width:460px;">
+          <div class="dialog-header"><span>修改密码</span><span class="close">✕</span></div>
+          <div class="dialog-body">
+            <div class="form-col">
+              <div class="form-item required">
+                <label>旧密码</label>
+                <input class="input" type="password" placeholder="请输入当前密码">
+              </div>
+              <div class="form-item required">
+                <label>新密码</label>
+                <input class="input" type="password" value="Mfp2026ok">
+                <div style="display:flex; gap:8px; align-items:center; margin-top:2px;">
+                  <div style="display:flex; gap:4px; flex:1;">
+                    <span style="flex:1; height:8px; border-radius:4px; background:var(--danger);"></span>
+                    <span style="flex:1; height:8px; border-radius:4px; background:var(--warning);"></span>
+                    <span style="flex:1; height:8px; border-radius:4px; background:var(--border);"></span>
+                  </div>
+                  <span style="font-size:12px; font-weight:600; color:var(--warning);">强度：中</span>
+                </div>
+                <span class="form-tip">实时强度：弱（仅 1 类字符）/ 中（≥8 位，字母 + 数字）/ 强（≥10 位且含大小写或符号）；当前密码需 ≥8 位且同时包含字母与数字</span>
+              </div>
+              <div class="form-item required">
+                <label>确认新密码</label>
+                <input class="input" type="password" value="Mfp2026ok">
+                <span class="form-tip" style="color:var(--success);">✓ 两次输入一致</span>
+              </div>
+              <div class="flex-between" style="margin-top:4px;">
+                <span class="muted" style="font-size:12px;">当前账号：z00000001（张三）</span>
+                <button class="btn btn-primary">确认修改</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</body>
+</html>

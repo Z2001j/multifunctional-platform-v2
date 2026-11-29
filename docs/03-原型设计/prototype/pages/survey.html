@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>问卷管理 · 功能平台原型</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="logo"><span class="logo-mark">▣</span> 功能平台</div>
+    <nav class="menu">
+      <div class="menu-item"><span class="icon">🏠</span> 工作台</div>
+      <div class="menu-item"><span class="icon">✅</span> 待办中心</div>
+      <div class="menu-group">管理</div>
+      <div class="menu-item"><span class="icon">👤</span> 人员管理</div>
+      <div class="menu-item"><span class="icon">🏢</span> 部门管理</div>
+      <div class="menu-item active"><span class="icon">📋</span> 流程管理</div>
+      <div class="menu-item sub">流程定义</div>
+      <div class="menu-item sub">流程实例</div>
+      <div class="menu-item sub active">问卷管理</div>
+      <div class="menu-item"><span class="icon">⚙️</span> 系统管理</div>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <span class="crumb"><b>流程管理</b> / 问卷管理</span>
+      <span class="spacer"></span>
+      <input class="input global-search" placeholder="搜索：姓名 / 工号 / 流程单">
+      <div class="top-icon">🔔<span class="badge">12</span></div>
+      <div class="user-chip">
+        <span class="avatar">张</span>
+        <span><div class="u-name">张三</div><div class="u-no">zhang san 00000001</div></span>
+      </div>
+    </header>
+
+    <div class="page">
+
+      <!-- ═══════ 状态1：问卷列表 ═══════ -->
+      <div class="proto-note">
+<b>页面 38 · 问卷列表</b>　问卷 = 表单模板 + 发送人群 + 收集设置（FR-WF-05）。① 工具栏【创建并发送问卷】打开发送向导（下方 步骤1-3）；② 发送后按人群<b>批量生成填写任务</b>，并经消息模板 survey_invite 通知（联动消息中心 页面 40）；③ 截止前自动催填提醒，已截止问卷不可再催填；④ 【统计 / 导出】进入收集结果视图（页面 39 统计态）。
+</div>
+
+      <div class="page-head">
+        <div class="page-title">问卷管理</div>
+        <div class="btn-group">
+          <input class="input" style="width:200px;" placeholder="搜索问卷标题">
+          <select class="select" style="width:120px;"><option>全部状态</option><option>进行中</option><option>已截止</option></select>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <div class="left">
+            <button class="btn btn-primary">＋ 创建并发送问卷</button>
+          </div>
+          <div class="right">
+            <span class="form-tip">问卷复用表单定义能力，模板在「流程设计 › 表单设计器」维护（页面 32）</span>
+          </div>
+        </div>
+        <div class="table-fix">
+          <table class="table">
+            <thead>
+              <tr><th>问卷标题</th><th>表单模板</th><th>发送/已提交</th><th>提交率</th><th>截止时间</th><th>状态</th><th>发起人</th><th class="ops">操作</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>2026年度员工满意度调查</b></td>
+                <td>满意度调查模板</td>
+                <td>200 / <b>156</b></td>
+                <td><b>78%</b></td>
+                <td class="muted">2026-12-05 18:00</td>
+                <td><span class="tag tag--primary"><span class="dot dot--primary"></span>进行中</span></td>
+                <td>张三 <span class="muted mono">zhang san 00000001</span></td>
+                <td class="ops"><button class="btn btn-text">统计</button> <button class="btn btn-text">导出</button> <button class="btn btn-text">催填</button></td>
+              </tr>
+              <tr>
+                <td><b>平台 V1.0 使用体验调研</b></td>
+                <td>满意度调查模板</td>
+                <td>120 / 37</td>
+                <td><b class="hl">31%</b></td>
+                <td class="muted">2026-12-10 18:00</td>
+                <td><span class="tag tag--primary"><span class="dot dot--primary"></span>进行中</span></td>
+                <td>李四 <span class="muted mono">li si 00000002</span></td>
+                <td class="ops"><button class="btn btn-text">统计</button> <button class="btn btn-text">导出</button> <button class="btn btn-text">催填</button></td>
+              </tr>
+              <tr>
+                <td><b>新员工入职培训反馈</b></td>
+                <td>培训反馈模板</td>
+                <td>45 / 45</td>
+                <td><b style="color:var(--success);">100%</b></td>
+                <td class="muted">2026-11-20 18:00</td>
+                <td><span class="tag tag--info">已截止</span></td>
+                <td>张三 <span class="muted mono">zhang san 00000001</span></td>
+                <td class="ops"><button class="btn btn-text">统计</button> <button class="btn btn-text">导出</button> <button class="btn btn-text" disabled title="已截止，不可催填">催填</button></td>
+              </tr>
+              <tr>
+                <td><b>12月消防安全知识测验</b></td>
+                <td>培训反馈模板</td>
+                <td>88 / 76</td>
+                <td>86%</td>
+                <td class="muted">2026-11-28 18:00</td>
+                <td><span class="tag tag--info">已截止</span></td>
+                <td>李四 <span class="muted mono">li si 00000002</span></td>
+                <td class="ops"><button class="btn btn-text">统计</button> <button class="btn btn-text">导出</button> <button class="btn btn-text" disabled title="已截止，不可催填">催填</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <span>共 9 条</span>
+          <span class="page-btn">«</span>
+          <span class="page-btn active">1</span>
+          <span class="page-btn">»</span>
+        </div>
+      </div>
+
+      <!-- ═══════ 状态2：发送向导 · 步骤1 选择模板 ═══════ -->
+      <div class="proto-note" style="margin-top:24px;">
+<b>页面 38 · 发送向导 · 步骤 1 选择表单模板</b>　点击【创建并发送问卷】后出现对话框向导（3 步）。模板复用表单定义能力；卡片单选，展示模板字段预览；选择后进入步骤 2。
+</div>
+      <div class="demo-overlay">
+        <div class="dialog wide">
+          <div class="dialog-header"><span>创建并发送问卷</span><span class="close">✕</span></div>
+          <div class="dialog-body">
+            <div class="steps">
+              <div class="step active"><span class="num">1</span> 选择模板</div>
+              <div class="step-line"></div>
+              <div class="step"><span class="num">2</span> 选择人群</div>
+              <div class="step-line"></div>
+              <div class="step"><span class="num">3</span> 发送设置</div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+              <div style="border:2px solid var(--primary); border-radius:8px; padding:14px; cursor:pointer;">
+                <div class="flex-between mb8"><b>满意度调查模板</b><span class="tag tag--primary">✓ 当前选中</span></div>
+                <div class="form-tip" style="line-height:2;">
+                  单选 · 总体满意度（5 档）<br>
+                  多选 · 改进建议（6 项）<br>
+                  多行文本 · 开放意见（选填）
+                </div>
+                <div class="form-tip mt8">已被 3 份问卷使用</div>
+              </div>
+              <div style="border:1px solid var(--border); border-radius:8px; padding:14px; cursor:pointer;">
+                <div class="flex-between mb8"><b>培训反馈模板</b><span class="tag tag--info">点击选择</span></div>
+                <div class="form-tip" style="line-height:2;">
+                  单选 · 课程评分（5 档）<br>
+                  多行文本 · 学习收获<br>
+                  附件 · 作业提交（选填）
+                </div>
+                <div class="form-tip mt8">已被 5 份问卷使用</div>
+              </div>
+            </div>
+            <div class="form-tip mt8">模板由表单设计器统一维护，字段 key 在统计导出中作为列名（页面 32）</div>
+          </div>
+          <div class="dialog-footer">
+            <button class="btn" disabled>上一步</button>
+            <button class="btn btn-primary">下一步</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════ 状态2：发送向导 · 步骤2 选择人群 ═══════ -->
+      <div class="proto-note" style="margin-top:24px;">
+<b>页面 38 · 发送向导 · 步骤 2 选择人群</b>　四个来源 Tab 可组合叠加：<b>按人员</b>（人员选择器）/ <b>按部门</b>（部门树）/ <b>按角色</b>（下拉）/ <b>按群组</b>（下拉，群组在系统管理维护 页面 43）；右下角<b>已选人数合计徽标</b>实时去重汇总。人群保存为发送快照：发送后新增员工不自动加入，可再次催填。
+</div>
+      <div class="demo-overlay">
+        <div class="dialog wide">
+          <div class="dialog-header"><span>创建并发送问卷</span><span class="close">✕</span></div>
+          <div class="dialog-body">
+            <div class="steps">
+              <div class="step done"><span class="num">1</span> 选择模板</div>
+              <div class="step-line"></div>
+              <div class="step active"><span class="num">2</span> 选择人群</div>
+              <div class="step-line"></div>
+              <div class="step"><span class="num">3</span> 发送设置</div>
+            </div>
+            <div class="tabs" style="margin-bottom:12px;">
+              <div class="tab active">按人员</div>
+              <div class="tab">按部门</div>
+              <div class="tab">按角色</div>
+              <div class="tab">按群组</div>
+            </div>
+            <div style="display:flex; gap:14px; align-items:stretch;">
+              <!-- 人员选择器 -->
+              <div style="flex:1.4; border:1px solid var(--border); border-radius:6px; overflow:hidden;">
+                <div style="padding:8px 12px; border-bottom:1px solid var(--border-light); background:#F8FAFC;">
+                  <input class="input" style="height:28px;" placeholder="搜索姓名 / 工号 / 部门">
+                </div>
+                <div class="todo-item" style="padding:8px 12px;"><label class="checkbox"><span class="box checked"></span></label><span class="t-title"><b>李四</b> <span class="muted">li si 00000002 · 技术部 / 后端开发</span></span></div>
+                <div class="todo-item" style="padding:8px 12px;"><label class="checkbox"><span class="box checked"></span></label><span class="t-title"><b>王五</b> <span class="muted">wang wu 00000003 · 技术部 / 前端开发</span></span></div>
+                <div class="todo-item" style="padding:8px 12px;"><label class="checkbox"><span class="box checked"></span></label><span class="t-title"><b>赵六</b> <span class="muted">z00000004 · 技术部 / 测试工程师</span></span></div>
+                <div class="todo-item" style="padding:8px 12px;"><label class="checkbox"><span class="box"></span></label><span class="t-title"><b>张三</b> <span class="muted">zhang san 00000001 · 技术部 / 部门经理</span></span></div>
+                <div style="padding:8px 12px; border-top:1px solid var(--border-light);" class="form-tip">共 4 人 · 已勾选 3 人</div>
+              </div>
+              <!-- 已选汇总 -->
+              <div style="flex:1; border:1px solid var(--border); border-radius:6px; padding:12px;">
+                <div class="flex-between mb8"><b style="font-size:13px;">已选人群</b><span class="tag tag--danger">合计 3 人</span></div>
+                <div class="flex wrap">
+                  <span class="tag tag--primary">李四 ✕</span>
+                  <span class="tag tag--primary">王五 ✕</span>
+                  <span class="tag tag--primary">赵六 ✕</span>
+                </div>
+                <div class="form-tip mt8">多来源自动去重合并；点击 ✕ 移除单个对象</div>
+              </div>
+            </div>
+            <!-- 其他来源控件形态示意 -->
+            <div style="display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:10px; margin-top:12px;">
+              <div style="border:1px dashed var(--border); border-radius:6px; padding:10px;">
+                <div class="form-tip mb8">按部门（Tab 2 · 部门树）</div>
+                <div class="tree">
+                  <div class="tree-item"><span class="caret">▼</span> 全公司</div>
+                  <div class="tree-children">
+                    <div class="tree-item active"><span class="caret">▼</span> 技术部 <span class="tag tag--primary tree-tag">已选 42 人</span></div>
+                    <div class="tree-item"><span class="caret">▶</span> 产品部 <span class="tag tree-tag" style="margin-left:auto;">18 人</span></div>
+                  </div>
+                </div>
+              </div>
+              <div style="border:1px dashed var(--border); border-radius:6px; padding:10px;">
+                <div class="form-tip mb8">按角色（Tab 3 · 下拉）</div>
+                <select class="select"><option>选择角色：部门管理员</option><option>人事管理员</option><option>流程管理员</option></select>
+                <div class="form-tip mt8">角色下全部成员</div>
+              </div>
+              <div style="border:1px dashed var(--border); border-radius:6px; padding:10px;">
+                <div class="form-tip mb8">按群组（Tab 4 · 下拉）</div>
+                <select class="select"><option>平台试点群组（23 人）</option><option>2026 校招新员工（15 人）</option></select>
+                <div class="form-tip mt8">群组在系统管理维护（页面 43）</div>
+              </div>
+            </div>
+          </div>
+          <div class="dialog-footer">
+            <span class="tag tag--danger" style="margin-right:auto;">已选人数合计：3 人</span>
+            <button class="btn">上一步</button>
+            <button class="btn btn-primary">下一步</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════ 状态2：发送向导 · 步骤3 发送设置 ═══════ -->
+      <div class="proto-note" style="margin-top:24px;">
+<b>页面 38 · 发送向导 · 步骤 3 发送设置</b>　① 标题必填；② 截止时间到期后自动置为「已截止」，截止前 24h / 2h 自动向未提交者发提醒（催填）；③ 匿名开关默认<b>实名</b>，开启后不记录填写人；④ 【发送前预览】以填写人视角预览（页面 39 填写态）；⑤ 点击【发送问卷】后按人群批量生成填写任务并经消息模板 survey_invite 通知（站内信/邮件）。
+</div>
+      <div class="demo-overlay">
+        <div class="dialog wide">
+          <div class="dialog-header"><span>创建并发送问卷</span><span class="close">✕</span></div>
+          <div class="dialog-body">
+            <div class="steps">
+              <div class="step done"><span class="num">1</span> 选择模板</div>
+              <div class="step-line"></div>
+              <div class="step done"><span class="num">2</span> 选择人群</div>
+              <div class="step-line"></div>
+              <div class="step active"><span class="num">3</span> 发送设置</div>
+            </div>
+            <div class="form-col">
+              <div class="form-item required">
+                <label>问卷标题</label>
+                <input class="input" value="2026年度员工满意度调查">
+              </div>
+              <div class="form-row">
+                <div class="form-item required" style="flex:1;">
+                  <label>截止时间</label>
+                  <input class="input" value="2026-12-05 18:00">
+                  <span class="form-tip">截止前 24 小时 / 2 小时自动提醒未提交人员</span>
+                </div>
+                <div class="form-item" style="flex:1;">
+                  <label>匿名收集</label>
+                  <div class="flex" style="height:32px;">
+                    <span class="switch on"></span>
+                    <span style="font-size:13px;">开启匿名</span>
+                  </div>
+                  <span class="form-tip">默认实名；匿名问卷不记录填写人，统计与导出仅含汇总结果</span>
+                </div>
+              </div>
+              <div class="form-item">
+                <label>发送说明（随邀请消息下发给填写人）</label>
+                <textarea class="textarea" style="min-height:60px;">各位同事好，为持续改进工作体验，邀请您参与年度满意度调查。问卷共 3 题，预计 2 分钟完成，请于截止时间前填写，感谢支持！</textarea>
+              </div>
+              <div class="flex">
+                <button class="btn">👁 发送前预览</button>
+                <span class="form-tip">以填写人视角预览问卷（见 页面 39 填写态），不影响发送配置</span>
+              </div>
+            </div>
+          </div>
+          <div class="dialog-footer">
+            <span class="tag tag--danger" style="margin-right:auto;">将发送给 3 人</span>
+            <button class="btn">上一步</button>
+            <button class="btn btn-primary">发送问卷</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════ 状态3：问卷填写页 ═══════ -->
+      <div class="proto-note" style="margin-top:24px;">
+<b>页面 39 · 问卷填写页（填写人视角，独立页面式）</b>　从待办 / 消息邀请 / 链接进入。① 顶部说明卡展示标题、发起人、截止时间与预计用时；② 表单控件由模板渲染：单选（radio）/ 多选（checkbox）/ 多行文本（textarea）；③ <b>匿名问卷不记录填写人</b>（服务端不保存 userId）；④ 截止前 24h / 2h 站内信提醒，已提交则不再提醒；⑤ <b>提交后不可修改</b>，提交即计入提交率统计。
+</div>
+
+      <div class="breadcrumb"><b>问卷管理</b> / 问卷填写（填写人视角）</div>
+
+      <div style="max-width:760px; margin:0 auto;">
+        <div class="card">
+          <div class="flex-between wrap">
+            <div>
+              <div style="font-size:17px; font-weight:600;">2026年度员工满意度调查</div>
+              <div class="flex wrap mt8">
+                <span class="tag tag--warning">匿名问卷</span>
+                <span class="tag tag--info">预计用时 2 分钟</span>
+                <span class="tag tag--primary">待填写</span>
+              </div>
+            </div>
+            <div style="text-align:right; font-size:13px; color:var(--text-2); line-height:1.9;">
+              发起人：张三 <span class="mono muted">zhang san 00000001</span><br>
+              截止时间：<b>2026-12-05 18:00</b>（剩余 6 天）
+            </div>
+          </div>
+          <div class="alert alert-info mt16" style="margin-bottom:0;">各位同事好，为持续改进工作体验，邀请您参与年度满意度调查。问卷共 3 题，预计 2 分钟完成，结果仅用于汇总分析，感谢您的参与！</div>
+        </div>
+
+        <div class="card">
+          <div style="margin-bottom:20px;">
+            <div style="font-size:13px; font-weight:600; margin-bottom:10px;">1. 您对目前工作的总体满意度 <span class="tag tag--danger">必填</span></div>
+            <div class="flex wrap" style="gap:20px;">
+              <label class="radio"><span style="width:14px;height:14px;border:1.5px solid var(--primary);border-radius:50%;display:inline-block;flex-shrink:0;box-shadow:inset 0 0 0 3px #fff, inset 0 0 0 99px var(--primary);"></span> 非常满意</label>
+              <label class="radio"><span style="width:14px;height:14px;border:1.5px solid var(--text-3);border-radius:50%;display:inline-block;flex-shrink:0;"></span> 满意</label>
+              <label class="radio"><span style="width:14px;height:14px;border:1.5px solid var(--text-3);border-radius:50%;display:inline-block;flex-shrink:0;"></span> 一般</label>
+              <label class="radio"><span style="width:14px;height:14px;border:1.5px solid var(--text-3);border-radius:50%;display:inline-block;flex-shrink:0;"></span> 不满意</label>
+              <label class="radio"><span style="width:14px;height:14px;border:1.5px solid var(--text-3);border-radius:50%;display:inline-block;flex-shrink:0;"></span> 非常不满意</label>
+            </div>
+          </div>
+          <div style="margin-bottom:20px;">
+            <div style="font-size:13px; font-weight:600; margin-bottom:10px;">2. 您认为最需要改进的方面 <span class="tag tag--info">多选 · 选填</span></div>
+            <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px;">
+              <label class="checkbox"><span class="box checked"></span> 薪酬福利</label>
+              <label class="checkbox"><span class="box checked"></span> 培训发展</label>
+              <label class="checkbox"><span class="box"></span> 办公环境</label>
+              <label class="checkbox"><span class="box checked"></span> 流程效率</label>
+              <label class="checkbox"><span class="box"></span> 沟通协作</label>
+              <label class="checkbox"><span class="box"></span> 其他</label>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:13px; font-weight:600; margin-bottom:10px;">3. 开放意见 <span class="tag tag--info">多行文本 · 选填</span></div>
+            <textarea class="textarea" style="min-height:80px;" placeholder="欢迎写下具体建议，我们将认真阅读每一条意见…"></textarea>
+          </div>
+          <div style="text-align:center; margin-top:18px;">
+            <button class="btn btn-primary" style="width:160px; justify-content:center;">提交问卷</button>
+            <div class="form-tip mt8">提交后不可修改；匿名问卷提交后不记录填写人</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════ 状态4：问卷统计页 ═══════ -->
+      <div class="proto-note" style="margin-top:24px;">
+<b>页面 39 · 问卷统计页</b>　收集结果按模板逐题汇总（FR-WF-05）。① 顶部统计卡：发送 / 已提交 / 提交率 / 平均分（单选计分：非常满意=5 … 非常不满意=1）；② 单选题分布与多选题汇总以条形图展示（多选合计可超 100%）；③ 开放意见匿名脱敏展示；④ 【导出明细 Excel】同样执行字段级权限过滤，匿名问卷导出不含填写人信息；截止前可点击【催填】提醒未提交者。
+</div>
+
+      <div class="page-head">
+        <div><span class="page-title">问卷统计</span> <span class="muted" style="font-size:13px;">　2026年度员工满意度调查 · 截止 2026-12-05 18:00 · 匿名问卷</span></div>
+        <div class="btn-group">
+          <button class="btn btn-sm">催填（44 人未提交）</button>
+          <button class="btn">⬇ 导出明细 Excel</button>
+        </div>
+      </div>
+
+      <div class="grid-demo">
+        <div class="widget col-3"><div class="w-body" style="text-align:center; padding:16px 0;"><div class="stat-num">200</div><div class="stat-label">发送人数</div></div></div>
+        <div class="widget col-3"><div class="w-body" style="text-align:center; padding:16px 0;"><div class="stat-num">156</div><div class="stat-label">已提交</div></div></div>
+        <div class="widget col-3"><div class="w-body" style="text-align:center; padding:16px 0;"><div class="stat-num" style="color:var(--success);">78%</div><div class="stat-label">提交率</div></div></div>
+        <div class="widget col-3"><div class="w-body" style="text-align:center; padding:16px 0;"><div class="stat-num" style="color:var(--primary);">4.2</div><div class="stat-label">平均分（满意度 1-5 分）</div></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">单选题分布 · Q1 总体满意度 <span class="sub">已提交 156 份</span></div>
+        <div class="bar-row"><span class="b-label">非常满意</span><div class="bar-track"><div class="bar-fill g" style="width:45%;"></div></div><span style="width:42px; text-align:right; color:var(--text-2);">45%</span></div>
+        <div class="bar-row"><span class="b-label">满意</span><div class="bar-track"><div class="bar-fill" style="width:30%;"></div></div><span style="width:42px; text-align:right; color:var(--text-2);">30%</span></div>
+        <div class="bar-row"><span class="b-label">一般</span><div class="bar-track"><div class="bar-fill w" style="width:15%;"></div></div><span style="width:42px; text-align:right; color:var(--text-2);">15%</span></div>
+        <div class="bar-row"><span class="b-label">不满意</span><div class="bar-track"><div class="bar-fill d" style="width:7%;"></div></div><span style="width:42px; text-align:right; color:var(--text-2);">7%</span></div>
+        <div class="bar-row"><span class="b-label">非常不满意</span><div class="bar-track"><div class="bar-fill d" style="width:3%;"></div></div><span style="width:42px; text-align:right; color:var(--text-2);">3%</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">多选题汇总 · Q2 最需改进的方面 <span class="sub">多选，占比合计可超 100%</span></div>
+        <div class="bar-row"><span class="b-label">流程效率</span><div class="bar-track"><div class="bar-fill" style="width:62%;"></div></div><span style="width:42px; text-align:right; color:var(--text-2);">62%</span></div>
+        <div class="bar-row"><span class="b-label">薪酬福利</span><div class="bar-track"><div class="bar-fill" style="width:48%;"></div></div><span style="width:42px; text-align:right; color:var(--text-2);">48%</span></div>
+        <div class="bar-row"><span class="b-label">培训发展</span><div class="bar-track"><div class="bar-fill" style="width:35%;"></div></div><span style="width:42px; text-align:right; color:var(--text-2);">35%</span></div>
+        <div class="bar-row"><span class="b-label">办公环境</span><div class="bar-track"><div class="bar-fill" style="width:22%;"></div></div><span style="width:42px; text-align:right; color:var(--text-2);">22%</span></div>
+        <div class="bar-row"><span class="b-label">沟通协作</span><div class="bar-track"><div class="bar-fill" style="width:18%;"></div></div><span style="width:42px; text-align:right; color:var(--text-2);">18%</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">开放意见 · Q3（匿名脱敏展示） <span class="sub">共 42 条 · 摘要示意</span></div>
+        <div class="todo-item" style="align-items:flex-start;">
+          <span class="tag tag--info" style="flex-shrink:0;">匿名</span>
+          <span class="t-title" style="white-space:normal;">「报销审批环节太多，希望压缩到 2 个节点以内，小额报销免审批直接打款。」</span>
+          <span class="t-time">11-27</span>
+        </div>
+        <div class="todo-item" style="align-items:flex-start;">
+          <span class="tag tag--info" style="flex-shrink:0;">匿名</span>
+          <span class="t-title" style="white-space:normal;">「希望增加跨部门培训与轮岗机会，帮助了解上下游工作。」</span>
+          <span class="t-time">11-26</span>
+        </div>
+        <div class="todo-item" style="align-items:flex-start;">
+          <span class="tag tag--info" style="flex-shrink:0;">匿名</span>
+          <span class="t-title" style="white-space:normal;">「办公区工位比较拥挤，建议优化布局并增加会议室预约透明度。」</span>
+          <span class="t-time">11-26</span>
+        </div>
+        <div class="todo-item" style="align-items:flex-start;">
+          <span class="tag tag--info" style="flex-shrink:0;">匿名</span>
+          <span class="t-title" style="white-space:normal;">「今年流程效率明显提升，待办提醒很及时，点个赞！」</span>
+          <span class="t-time">11-25</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</body>
+</html>

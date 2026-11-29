@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>换工号管理 · 功能平台原型</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="logo"><span class="logo-mark">▣</span> 功能平台</div>
+    <nav class="menu">
+      <div class="menu-item"><span class="icon">🏠</span> 工作台</div>
+      <div class="menu-item"><span class="icon">✅</span> 待办中心</div>
+      <div class="menu-group">管理</div>
+      <div class="menu-item active"><span class="icon">👤</span> 人员管理</div>
+      <div class="menu-item sub">员工管理</div>
+      <div class="menu-item sub active">换工号管理</div>
+      <div class="menu-item sub">离职转岗</div>
+      <div class="menu-item sub">导入导出</div>
+      <div class="menu-item"><span class="icon">🏢</span> 部门管理</div>
+      <div class="menu-item"><span class="icon">📋</span> 流程管理</div>
+      <div class="menu-item"><span class="icon">⚙️</span> 系统管理</div>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <span class="crumb">人员管理 / <b>换工号管理</b></span>
+      <span class="spacer"></span>
+      <input class="input global-search" placeholder="搜索：姓名 / 工号 / 流程单">
+      <div class="top-icon">🔔<span class="badge">8</span></div>
+      <div class="user-chip">
+        <span class="avatar">张</span>
+        <span><div class="u-name">张三</div><div class="u-no">zhang san 00000001</div></span>
+      </div>
+    </header>
+
+    <div class="page">
+
+      <!-- ═══════ 页面12：换号记录列表 ═══════ -->
+      <div class="proto-note">
+<b>页面 12 · 换工号记录列表</b>　① 记录由换号动作自动生成，<b>不可删除</b>；② 支持按旧/新工号、姓名、批次号、时间检索；③ 换号后员工权限、历史流程单保持不变（按平台人员 ID 关联）；④ 工号逐个递增且永不复用，旧短工号不会再被占用。
+</div>
+      <div class="card">
+        <div class="search-bar">
+          <div class="form-item"><label>关键字</label><input class="input" style="width:200px;" placeholder="旧/新工号、姓名"></div>
+          <div class="form-item"><label>批次号</label><input class="input" style="width:160px;" placeholder="BATCH…"></div>
+          <div class="form-item"><label>时间范围</label><input class="input" style="width:200px;" value="2026-11-01 ~ 2026-11-29"></div>
+          <button class="btn btn-primary">查询</button>
+          <button class="btn">重置</button>
+        </div>
+        <div class="toolbar">
+          <div class="left">
+            <button class="btn btn-primary">🔁 单个换工号</button>
+            <button class="btn">📚 批量换工号</button>
+          </div>
+        </div>
+        <table class="table">
+          <thead><tr><th>员工</th><th>旧工号 → 新工号</th><th>旧短工号 → 新短工号</th><th>类型</th><th>原因</th><th>操作人</th><th>时间</th><th>批次号</th></tr></thead>
+          <tbody>
+            <tr><td class="strong">赵六<br><span class="mono muted" style="font-size:11px;">z00000004</span></td><td class="mono">00000099 → <b>00000004</b></td><td class="mono">z00000099 → <b>z00000004</b></td><td><span class="tag tag--primary">单个</span></td><td>原工号规则调整</td><td>张三（zhang san 00000001）</td><td>2024-09-01 10:22</td><td class="muted">—</td></tr>
+            <tr><td class="strong">周十<br><span class="mono muted" style="font-size:11px;">zhou shi 00000211</span></td><td class="mono">00000198 → <b>00000211</b></td><td class="mono">z00000198 → <b>z00000211</b></td><td><span class="tag tag--info">批量</span></td><td>人事工号纠错</td><td>张三（zhang san 00000001）</td><td>2026-11-25 15:40</td><td class="mono">BATCH20261129001</td></tr>
+            <tr><td class="strong">吴一<br><span class="mono muted" style="font-size:11px;">wu yi 00000212</span></td><td class="mono">00000201 → <b>00000212</b></td><td class="mono">w00000201 → <b>w00000212</b></td><td><span class="tag tag--info">批量</span></td><td>人事工号纠错</td><td>张三（zhang san 00000001）</td><td>2026-11-25 15:40</td><td class="mono">BATCH20261129001</td></tr>
+          </tbody>
+        </table>
+        <div class="pagination"><span>共 3 条</span><button class="page-btn active">1</button></div>
+      </div>
+
+      <!-- ═══════ 页面13：单个换工号对话框 ═══════ -->
+      <div class="proto-note">
+<b>页面 13 · 单个换工号</b>　① 新工号留空 → 自动取全局序列下一个；填写则校验合法性与占用；② 系统实时预览按新号重算的<b>长工号与短工号</b>（短工号 = 姓首字母 + 新工号）；③ 原因必填；④ 红色不可逆提示：旧短工号立即失效不可再登录。
+</div>
+      <div class="demo-overlay align-center">
+        <div class="dialog">
+          <div class="dialog-header"><span>换工号 · 赵六</span><span class="close">✕</span></div>
+          <div class="dialog-body">
+            <table class="desc mb16">
+              <tr><th>当前工号</th><td class="mono strong">00000004</td></tr>
+              <tr><th>当前长工号</th><td class="mono">zhao liu 00000004</td></tr>
+              <tr><th>当前短工号（账号）</th><td class="mono">z00000004</td></tr>
+              <tr><th>平台人员 ID</th><td class="mono">10000000004 <span class="muted">（保持不变）</span></td></tr>
+            </table>
+            <div class="form-col">
+              <div class="form-item"><label>新工号（8 位数字，留空自动取下一个可用号）</label><input class="input" value="00000042"></div>
+              <div class="alert alert-warning">
+                🔄 换号后系统将自动重算：<br>
+                新长工号：<b class="mono">zhao liu 00000042</b>　　新短工号：<b class="mono">z00000042</b>（登录账号同步更新）
+              </div>
+              <div class="form-item required"><label>换号原因</label><textarea class="textarea" placeholder="如：人事编码规则调整 / 工号纠错">人事编码规则调整</textarea></div>
+              <div class="alert alert-danger">⚠️ 确认换号后旧工号将立即失效且<b>不可再登录</b>，相关权限与历史记录保持不变。换号记录将存档且不可删除。</div>
+            </div>
+          </div>
+          <div class="dialog-footer"><button class="btn">取消</button><button class="btn btn-danger">确认换号</button></div>
+        </div>
+      </div>
+
+      <!-- ═══════ 页面14：批量向导 · 步骤1 上传 ═══════ -->
+      <div class="proto-note">
+<b>页面 14 · 批量换工号 · 步骤 1 上传</b>　四步向导：上传 → 校验报告 → 预览确认 → 执行结果。先下载模板（旧工号必填、新工号可留空=自动取号、原因必填）。
+</div>
+      <div class="card">
+        <div class="steps">
+          <div class="step active"><span class="num">1</span>上传文件</div><span class="step-line"></span>
+          <div class="step"><span class="num">2</span>校验报告</div><span class="step-line"></span>
+          <div class="step"><span class="num">3</span>预览确认</div><span class="step-line"></span>
+          <div class="step"><span class="num">4</span>执行结果</div>
+        </div>
+        <div class="flex-between mb16">
+          <b>上传批量换工号文件</b>
+          <button class="btn">⬇️ 下载 Excel 模板</button>
+        </div>
+        <div class="upload-area">
+          <div class="icon">📄</div>
+          <div>点击或拖拽 Excel 文件到此处上传</div>
+          <div class="form-tip mt8">模板列：旧工号（必填）｜新工号（留空自动取号）｜换号原因（必填）｜备注（选填），单次最多 500 行</div>
+        </div>
+      </div>
+
+      <!-- ═══════ 页面15：批量向导 · 步骤2 校验报告 ═══════ -->
+      <div class="proto-note">
+<b>页面 15 · 批量向导 · 步骤 2 校验报告</b>　系统逐行校验（工号存在性、新号合法性/占用、原因完整性），失败行标红并给出原因；失败行不进入执行，可导出校验报告修正后重新上传。
+</div>
+      <div class="card">
+        <div class="steps">
+          <div class="step done"><span class="num">✓</span>上传文件</div><span class="step-line"></span>
+          <div class="step active"><span class="num">2</span>校验报告</div><span class="step-line"></span>
+          <div class="step"><span class="num">3</span>预览确认</div><span class="step-line"></span>
+          <div class="step"><span class="num">4</span>执行结果</div>
+        </div>
+        <div class="alert alert-info">共 10 行：<span class="tag tag--success">通过 8</span> <span class="tag tag--danger">失败 2</span>　<button class="btn-text">导出校验报告</button></div>
+        <table class="table">
+          <thead><tr><th>行号</th><th>旧工号</th><th>员工</th><th>拟新工号</th><th>校验结果</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td class="mono">00000198</td><td>周十</td><td class="mono">00000211</td><td><span class="tag tag--success">通过</span></td><td class="muted">新短工号 z00000211</td></tr>
+            <tr><td>2</td><td class="mono">00000201</td><td>吴一</td><td class="mono">00000212</td><td><span class="tag tag--success">通过</span></td><td class="muted">新短工号 w00000212</td></tr>
+            <tr style="background:var(--danger-light);"><td>3</td><td class="mono">00000077</td><td>郑三</td><td class="mono">00000077</td><td><span class="tag tag--danger">失败</span></td><td class="hl">旧工号不存在</td></tr>
+            <tr><td>4</td><td class="mono">00000088</td><td>王八</td><td class="mono">00000101</td><td><span class="tag tag--success">通过</span></td><td class="muted">新短工号 w00000101</td></tr>
+            <tr style="background:var(--danger-light);"><td>5</td><td class="mono">00000120</td><td>冯九</td><td class="mono">00000042</td><td><span class="tag tag--danger">失败</span></td><td class="hl">新工号 00000042 已被占用</td></tr>
+            <tr><td>6~10</td><td class="mono muted">…</td><td class="muted">…</td><td class="mono muted">…</td><td><span class="tag tag--success">通过</span></td><td class="muted">其余 5 行全部通过</td></tr>
+          </tbody>
+        </table>
+        <div class="dialog-footer" style="border-top:none; padding:14px 0 0;"><button class="btn">上一步</button><button class="btn btn-primary">下一步（进入预览确认）</button></div>
+      </div>
+
+      <!-- ═══════ 页面16：批量向导 · 步骤3 预览确认 ═══════ -->
+      <div class="proto-note">
+<b>页面 16 · 批量向导 · 步骤 3 预览确认</b>　仅展示校验通过的行；确认后<b>逐行独立事务执行</b>（单行失败不影响其它行），每行生成一条不可删除的换号记录。
+</div>
+      <div class="card">
+        <div class="steps">
+          <div class="step done"><span class="num">✓</span>上传文件</div><span class="step-line"></span>
+          <div class="step done"><span class="num">✓</span>校验报告</div><span class="step-line"></span>
+          <div class="step active"><span class="num">3</span>预览确认</div><span class="step-line"></span>
+          <div class="step"><span class="num">4</span>执行结果</div>
+        </div>
+        <div class="alert alert-warning">即将对 <b>8</b> 名员工执行换工号；执行后旧工号立即失效、不可恢复，请再次核对。</div>
+        <table class="table">
+          <thead><tr><th>✓</th><th>旧工号</th><th>员工</th><th>新工号</th><th>新长工号（预览）</th><th>新短工号（预览）</th><th>原因</th></tr></thead>
+          <tbody>
+            <tr><td><span class="box checked"></span></td><td class="mono">00000198</td><td>周十</td><td class="mono">00000211</td><td class="mono">zhou shi 00000211</td><td class="mono">z00000211</td><td>人事工号纠错</td></tr>
+            <tr><td><span class="box checked"></span></td><td class="mono">00000201</td><td>吴一</td><td class="mono">00000212</td><td class="mono">wu yi 00000212</td><td class="mono">w00000212</td><td>人事工号纠错</td></tr>
+            <tr><td class="muted">…</td><td class="mono muted">…</td><td class="muted">其余 6 行</td><td class="mono muted">…</td><td class="mono muted">…</td><td class="mono muted">…</td><td class="muted">…</td></tr>
+          </tbody>
+        </table>
+        <div class="dialog-footer" style="border-top:none; padding:14px 0 0;"><button class="btn">上一步</button><button class="btn">取消</button><button class="btn btn-danger">确认执行（8 条）</button></div>
+      </div>
+
+      <!-- ═══════ 页面17：批量向导 · 步骤4 执行结果 ═══════ -->
+      <div class="proto-note">
+<b>页面 17 · 批量向导 · 步骤 4 执行结果</b>　汇总成功/失败数与批次号；结果可在「换工号记录列表」按批次号检索；失败原因可下载报告。
+</div>
+      <div class="card">
+        <div class="steps">
+          <div class="step done"><span class="num">✓</span>上传文件</div><span class="step-line"></span>
+          <div class="step done"><span class="num">✓</span>校验报告</div><span class="step-line"></span>
+          <div class="step done"><span class="num">✓</span>预览确认</div><span class="step-line"></span>
+          <div class="step active"><span class="num">4</span>执行结果</div>
+        </div>
+        <div class="alert alert-success">✅ 执行完成：成功 <b>8</b> 条，失败 <b>0</b> 条　｜　批次号 <b class="mono">BATCH20261129001</b>　｜　已生成 8 条换号记录</div>
+        <table class="table">
+          <thead><tr><th>员工</th><th>旧工号 → 新工号</th><th>执行状态</th><th>账号状态</th></tr></thead>
+          <tbody>
+            <tr><td class="strong">周十</td><td class="mono">00000198 → 00000211</td><td><span class="tag tag--success">成功</span></td><td class="muted">新短工号 z00000211 已生效，旧号已失效</td></tr>
+            <tr><td class="strong">吴一</td><td class="mono">00000201 → 00000212</td><td><span class="tag tag--success">成功</span></td><td class="muted">新短工号 w00000212 已生效，旧号已失效</td></tr>
+            <tr><td class="muted">… 其余 6 行全部成功</td><td class="mono muted">…</td><td><span class="tag tag--success">成功</span></td><td class="muted">…</td></tr>
+          </tbody>
+        </table>
+        <div class="flex mt16" style="justify-content:flex-end;">
+          <button class="btn">下载结果报告</button>
+          <button class="btn">查看换号记录</button>
+          <button class="btn btn-primary">完成</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</body>
+</html>

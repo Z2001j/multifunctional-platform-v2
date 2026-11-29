@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>登录页 · 功能平台原型</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+
+<!-- ═══════════════ 状态1：登录页 ═══════════════ -->
+<div class="proto-note">
+<b>页面 1 · 登录页</b>　使用<b>短工号</b>作为账号登录（如 z00000001），初始密码 = 短工号 + <span class="kbd">!</span>。
+① 记住我勾选后 7 天内免输入账号；② 连续 5 次失败锁定 30 分钟；③ 首次登录（pwd_changed=0）登录成功后强制跳转改密页（见页面 3）；④ 旧短工号换号后立即失效，提示「账号不存在或已失效」。
+</div>
+
+<div style="min-height: 100vh; background: linear-gradient(135deg, #EFF6FF 0%, #F5F7FA 60%); display: flex; align-items: center; justify-content: center;">
+  <div style="display: flex; width: 860px; background: #fff; border-radius: 12px; box-shadow: var(--shadow-lg); overflow: hidden;">
+    <!-- 品牌区 -->
+    <div style="flex: 1.1; background: linear-gradient(160deg, #2563EB, #1E40AF); color: #fff; padding: 48px 40px; display: flex; flex-direction: column; justify-content: center;">
+      <div style="font-size: 26px; font-weight: 700; margin-bottom: 10px;">功能平台</div>
+      <div style="font-size: 14px; opacity: .85; line-height: 1.9;">
+        统一账号 · 组织 · 流程 · 工作台<br>
+        一人一档，一号通行
+      </div>
+      <div style="margin-top: 40px; font-size: 12px; opacity: .6;">内部服务平台 · 仅限授权员工使用</div>
+    </div>
+    <!-- 表单区 -->
+    <div style="flex: 1; padding: 48px 40px;">
+      <div style="font-size: 20px; font-weight: 600; margin-bottom: 6px;">账号登录</div>
+      <div class="form-tip" style="margin-bottom: 24px;">请使用短工号登录，首次登录需修改初始密码</div>
+      <div class="form-col">
+        <div class="form-item required">
+          <label>短工号（账号）</label>
+          <input class="input" value="z00000001" placeholder="如 z00000001">
+        </div>
+        <div class="form-item required">
+          <label>密码</label>
+          <input class="input" type="password" value="z00000001!" placeholder="初始密码为短工号加感叹号">
+        </div>
+        <div class="flex-between">
+          <label class="checkbox"><span class="box checked"></span> 记住我（7天）</label>
+          <a class="link" style="font-size: 13px;">忘记密码？联系管理员</a>
+        </div>
+        <button class="btn btn-primary" style="height: 40px; justify-content: center; font-size: 15px;">登 录</button>
+        <div class="form-tip" style="text-align: center;">登录即代表同意《内部平台使用规范》</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ 状态2：登录错误反馈 ═══════════════ -->
+<div class="proto-note">
+<b>页面 2 · 登录错误反馈</b>　错误提示出现在表单顶部（红色警示条），不做 Toast。三种典型文案：<b>账号不存在或已失效</b>（含换号后旧短工号、离职停用）/ <b>密码错误，还可尝试 3 次</b>（倒计数）/ <b>失败次数过多，账号已锁定至 14:30</b>。
+</div>
+<div style="min-height: 480px; background: var(--bg-page); display: flex; align-items: center; justify-content: center;">
+  <div class="card" style="width: 400px; margin: 0;">
+    <div style="font-size: 16px; font-weight: 600; margin-bottom: 14px;">账号登录</div>
+    <div class="form-col">
+      <div class="alert alert-danger">⚠️ 密码错误，还可尝试 <b>3</b> 次，连续 5 次失败将锁定 30 分钟</div>
+      <div class="form-item required">
+        <label>短工号（账号）</label>
+        <input class="input" value="z00000001">
+      </div>
+      <div class="form-item required form-error">
+        <label>密码</label>
+        <input class="input" type="password" value="wrong" style="border-color: var(--danger);">
+        <span>密码错误，还可尝试 3 次</span>
+      </div>
+      <button class="btn btn-primary" style="height: 40px; justify-content: center;">登 录</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ 状态3：首次登录强制改密 ═══════════════ -->
+<div class="proto-note">
+<b>页面 3 · 首次登录强制改密</b>　初始密码登录成功且 pwd_changed=0 时进入。① 不可跳过、不可访问其他页面；② 新密码强度：≥8 位，须含字母+数字；③ 不得与初始密码相同；④ 改密成功 Toast 后进入工作台。
+</div>
+<div style="min-height: 480px; background: var(--bg-page); display: flex; align-items: center; justify-content: center;">
+  <div class="card" style="width: 460px; margin: 0;">
+    <div style="font-size: 16px; font-weight: 600;">修改初始密码</div>
+    <div class="alert alert-warning" style="margin-top: 10px;">🔒 安全要求：首次登录必须修改初始密码后才能使用平台</div>
+    <div class="form-col">
+      <div class="form-item required">
+        <label>当前密码（初始密码）</label>
+        <input class="input" type="password" value="z00000001!">
+      </div>
+      <div class="form-item required">
+        <label>新密码</label>
+        <input class="input" type="password" value="Mfp@2026">
+        <span class="form-tip">8 位以上，需同时包含字母与数字</span>
+      </div>
+      <div class="form-item required">
+        <label>确认新密码</label>
+        <input class="input" type="password" value="Mfp@2026">
+      </div>
+      <div class="flex-between">
+        <span class="muted" style="font-size: 12px;">当前账号：z00000001（张三）</span>
+        <button class="btn btn-primary">确认修改</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>员工管理 · 功能平台原型</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="logo"><span class="logo-mark">▣</span> 功能平台</div>
+    <nav class="menu">
+      <div class="menu-item"><span class="icon">🏠</span> 工作台</div>
+      <div class="menu-item"><span class="icon">✅</span> 待办中心</div>
+      <div class="menu-group">管理</div>
+      <div class="menu-item active"><span class="icon">👤</span> 人员管理</div>
+      <div class="menu-item sub active">员工管理</div>
+      <div class="menu-item sub">换工号管理</div>
+      <div class="menu-item sub">离职转岗</div>
+      <div class="menu-item sub">导入导出</div>
+      <div class="menu-item"><span class="icon">🏢</span> 部门管理</div>
+      <div class="menu-item"><span class="icon">📋</span> 流程管理</div>
+      <div class="menu-item"><span class="icon">⚙️</span> 系统管理</div>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <span class="crumb">人员管理 / <b>员工管理</b></span>
+      <span class="spacer"></span>
+      <input class="input global-search" placeholder="搜索：姓名 / 工号 / 流程单">
+      <div class="top-icon">🔔<span class="badge">8</span></div>
+      <div class="user-chip">
+        <span class="avatar">张</span>
+        <span><div class="u-name">张三</div><div class="u-no">zhang san 00000001</div></span>
+      </div>
+    </header>
+
+    <div class="page">
+
+      <!-- ═══════ 页面6：员工列表 ═══════ -->
+      <div class="proto-note">
+<b>页面 6 · 员工列表</b>　展示规则：主展示<b>长工号</b>，副展示姓名(短工号)。① 关键字支持姓名拼音/工号/长短工号/手机号模糊；② 部门筛选含子部门；③ 批量换工号仅对在职员工可用；④ 离职员工默认不在结果中（需显式筛选状态）；⑤ 换工号/离职等操作入口在行内「更多」。
+</div>
+      <div class="card">
+        <div class="search-bar">
+          <div class="form-item"><label>关键字</label><input class="input" style="width:220px;" placeholder="姓名/工号/长短工号/手机号"></div>
+          <div class="form-item"><label>部门（含子部门）</label><select class="select" style="width:180px;"><option>全部部门</option><option>技术部</option><option>├ 后端组</option><option>└ 前端组</option></select></div>
+          <div class="form-item"><label>岗位</label><select class="select" style="width:150px;"><option>全部岗位</option><option>后端开发</option><option>前端开发</option><option>测试工程师</option></select></div>
+          <div class="form-item"><label>状态</label><select class="select" style="width:130px;"><option>在职</option><option>待分配</option><option>离职</option></select></div>
+          <button class="btn btn-primary">查询</button>
+          <button class="btn">重置</button>
+        </div>
+        <div class="toolbar">
+          <div class="left">
+            <button class="btn btn-primary">＋ 新增员工</button>
+            <button class="btn">📥 导入导出</button>
+            <button class="btn">🔁 批量换工号</button>
+          </div>
+          <div class="right muted" style="font-size:12px;">已选 0 项</div>
+        </div>
+        <div class="table-fix">
+        <table class="table">
+          <thead><tr><th style="width:36px;"><span class="box"></span></th><th>长工号</th><th>姓名（短工号）</th><th>部门</th><th>岗位</th><th>手机号</th><th>入职日期</th><th>状态</th><th class="ops">操作</th></tr></thead>
+          <tbody>
+            <tr><td><span class="box"></span></td><td class="strong">zhang san 00000001</td><td>张三（z00000001）</td><td>技术部 / 后端组</td><td>部门经理</td><td>138****1122</td><td>2023-03-01</td><td><span class="tag tag--success"><span class="dot dot--success"></span>在职</span></td><td class="ops"><button class="btn-text">详情</button><button class="btn-text">编辑</button><button class="btn-text gray">更多 ▾</button></td></tr>
+            <tr><td><span class="box"></span></td><td class="strong">li si 00000002</td><td>李四（l00000002）</td><td>技术部 / 后端组</td><td>后端开发</td><td>139****2233</td><td>2023-06-12</td><td><span class="tag tag--success"><span class="dot dot--success"></span>在职</span></td><td class="ops"><button class="btn-text">详情</button><button class="btn-text">编辑</button><button class="btn-text gray">更多 ▾</button></td></tr>
+            <tr><td><span class="box"></span></td><td class="strong">wang wu 00000003</td><td>王五（w00000003）</td><td>技术部 / 前端组</td><td>前端开发</td><td>137****5566</td><td>2024-02-19</td><td><span class="tag tag--success"><span class="dot dot--success"></span>在职</span></td><td class="ops"><button class="btn-text">详情</button><button class="btn-text">编辑</button><button class="btn-text gray">更多 ▾</button></td></tr>
+            <tr><td><span class="box"></span></td><td class="strong">zhao liu 00000004</td><td>赵六（z00000004）</td><td>技术部 / 平台组</td><td>测试工程师</td><td>136****7788</td><td>2024-08-05</td><td><span class="tag tag--success"><span class="dot dot--success"></span>在职</span></td><td class="ops"><button class="btn-text">详情</button><button class="btn-text">编辑</button><button class="btn-text gray">更多 ▾</button></td></tr>
+            <tr><td><span class="box"></span></td><td class="strong">z700000005</td><td>赵七（z700000005）</td><td>人事行政部 / 人事组</td><td>人事专员</td><td>135****9900</td><td>2025-01-08</td><td><span class="tag tag--success"><span class="dot dot--success"></span>在职</span></td><td class="ops"><button class="btn-text">详情</button><button class="btn-text">编辑</button><button class="btn-text gray">更多 ▾</button></td></tr>
+            <tr><td><span class="box"></span></td><td class="strong muted">qian jiu 00000006</td><td class="muted">钱九（q00000006）</td><td class="muted">— 待分配</td><td class="muted">—</td><td>158****1234</td><td>2026-11-28</td><td><span class="tag tag--warning"><span class="dot dot--warning"></span>待分配</span></td><td class="ops"><button class="btn-text">详情</button><button class="btn-text">分配部门岗位</button></td></tr>
+            <tr><td><span class="box"></span></td><td class="strong muted">sun shi 00000004</td><td class="muted">孙十（s00000004）</td><td class="muted">产品部</td><td class="muted">产品经理</td><td class="muted">133****4455</td><td>2022-05-20</td><td><span class="tag tag--info"><span class="dot dot--info"></span>离职</span></td><td class="ops"><button class="btn-text">详情</button><button class="btn-text gray">恢复在职</button></td></tr>
+          </tbody>
+        </table>
+        </div>
+        <div class="pagination"><span>共 128 条</span><button class="page-btn">‹</button><button class="page-btn active">1</button><button class="page-btn">2</button><button class="page-btn">3</button><button class="page-btn">›</button><select class="select" style="width:88px; height:28px;"><option>20条/页</option><option>50条/页</option></select></div>
+      </div>
+
+      <!-- ═══════ 页面7：新增员工抽屉 ═══════ -->
+      <div class="proto-note">
+<b>页面 7 · 新增员工（右侧抽屉）</b>　① 仅姓名必填（其余按 PRD 校验：手机/邮箱格式且全平台唯一）；② 部门岗位可暂不分配（员工进入「待分配」状态）；③ 提交后系统自动生成：8 位工号（全局序列逐个递增）→ 长工号（拼音+工号）→ 短工号（姓首字母+工号，天然唯一）→ 11 位平台人员 ID → 登录账号与初始密码（短工号+<span class="kbd">!</span>）。
+</div>
+      <div class="demo-overlay drawer-host">
+        <div class="drawer-mock">
+          <div class="dialog-header"><span>新增员工</span><span class="close">✕</span></div>
+          <div class="dialog-body">
+            <div class="section-title">基本信息</div>
+            <div class="form-col">
+              <div class="form-row">
+                <div class="form-item required"><label>姓名</label><input class="input" value="吴一"></div>
+                <div class="form-item"><label>出生年月</label><input class="input" value="1998-06"></div>
+              </div>
+              <div class="form-item"><label>地址</label><input class="input" value="杭州市西湖区文三路 100 号"></div>
+              <div class="form-row">
+                <div class="form-item"><label>手机号码</label><input class="input" value="15911112222"><span class="form-tip">全平台唯一</span></div>
+                <div class="form-item"><label>邮箱</label><input class="input" value="wuyi@company.com"><span class="form-tip">全平台唯一</span></div>
+              </div>
+            </div>
+            <div class="section-title">部门与岗位（可暂不分配）</div>
+            <div class="form-col">
+              <div class="form-item"><label>部门</label>
+                <div class="card" style="margin:0; padding:10px; box-shadow:none; border:1px solid var(--border);">
+                  <div class="tree">
+                    <div class="tree-item"><span class="caret">▾</span> 总公司</div>
+                    <div class="tree-children">
+                      <div class="tree-item"><span class="caret">▾</span> 技术部</div>
+                      <div class="tree-children"><div class="tree-item active"><span class="caret">▸</span> 平台组</div><div class="tree-item"><span class="caret">▸</span> 前端组</div></div>
+                      <div class="tree-item"><span class="caret">▸</span> 产品部</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-item"><label>岗位</label><select class="select"><option>测试工程师</option><option>后端开发</option><option>前端开发</option></select></div>
+                <div class="form-item"><label>入职日期</label><input class="input" value="2026-12-01"></div>
+              </div>
+            </div>
+          </div>
+          <div class="dialog-footer"><button class="btn">取消</button><button class="btn btn-primary">保存并生成账号</button></div>
+        </div>
+      </div>
+
+      <!-- ═══════ 页面8：录入成功结果 ═══════ -->
+      <div class="proto-note">
+<b>页面 8 · 录入成功（自动生成结果）</b>　提交后返回平台生成的身份体系，供人事复制通知员工。初始密码为一次性展示，落库为 BCrypt 不可逆；员工首次登录须强制改密。
+</div>
+      <div class="demo-overlay align-center">
+        <div class="dialog">
+          <div class="dialog-header"><span>✅ 员工录入成功</span><span class="close">✕</span></div>
+          <div class="dialog-body">
+            <div class="alert alert-success">系统已自动生成以下身份信息</div>
+            <table class="desc" style="border:1px solid var(--border-light); border-radius:6px;">
+              <tr><th>平台人员 ID</th><td class="mono strong">10000000008 <button class="btn-text">复制</button><span class="muted">（终身不变，全平台关联键）</span></td></tr>
+              <tr><th>工号</th><td class="mono strong">00000008</td></tr>
+              <tr><th>长工号</th><td class="mono strong">wu yi 00000008</td></tr>
+              <tr><th>短工号（登录账号）</th><td class="mono strong">w00000008</td></tr>
+              <tr><th>初始密码</th><td class="mono strong">w00000008!</td><span class="tag tag--warning" style="margin-left:8px;">仅展示一次</span></td></tr>
+            </table>
+            <div class="alert alert-info mt8">首次登录将强制要求修改初始密码；短工号 = 姓氏拼音首字母 + 唯一工号，天然不会冲突。</div>
+          </div>
+          <div class="dialog-footer"><button class="btn">复制初始密码通知员工</button><button class="btn btn-primary">继续录入</button></div>
+        </div>
+      </div>
+
+      <!-- ═══════ 页面9：员工详情抽屉 ═══════ -->
+      <div class="proto-note">
+<b>页面 9 · 员工详情抽屉</b>　三个 Tab：基本信息 / 换号历史 / 转岗历史。操作按钮按状态可用：在职→编辑/换工号/转岗/离职；待分配→仅分配部门岗位；离职→恢复在职。所有历史记录以平台人员 ID 关联，换号后自动展示新工号。
+</div>
+      <div class="demo-overlay drawer-host" style="min-height:520px;">
+        <div class="drawer-mock" style="width:600px;">
+          <div class="dialog-header"><span>员工详情</span><span class="close">✕</span></div>
+          <div class="dialog-body">
+            <div class="flex mb16" style="gap:14px;">
+              <span class="avatar" style="width:52px; height:52px; font-size:20px;">赵</span>
+              <div>
+                <div style="font-size:16px; font-weight:700;">赵六　<span class="tag tag--success"><span class="dot dot--success"></span>在职</span></div>
+                <div class="mono muted" style="margin-top:3px;">zhao liu 00000004 · 平台人员ID 10000000004</div>
+              </div>
+              <span class="spacer" style="flex:1;"></span>
+              <div class="btn-group">
+                <button class="btn btn-sm">编辑</button><button class="btn btn-sm">换工号</button><button class="btn btn-sm">转岗</button><button class="btn btn-sm btn-plain-danger">离职</button>
+              </div>
+            </div>
+            <table class="desc">
+              <tr><th>姓名（短工号）</th><td>赵六（z00000004）</td><th>部门</th><td>技术部 / 平台组</td></tr>
+              <tr><th>岗位</th><td>测试工程师</td><th>手机号</th><td>136****7788</td></tr>
+              <tr><th>邮箱</th><td>zhaoliu@company.com</td><th>入职日期</th><td>2024-08-05</td></tr>
+              <tr><th>出生年月</th><td>1996-04</td><th>地址</th><td>杭州市滨江区江南大道 88 号</td></tr>
+            </table>
+            <div class="tabs mt16">
+              <div class="tab active">基本信息</div><div class="tab">换号历史（1）</div><div class="tab">转岗历史（2）</div>
+            </div>
+            <table class="table">
+              <thead><tr><th>原工号</th><th>新工号</th><th>原因</th><th>操作人</th><th>时间</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">00000099</td><td class="mono">00000004</td><td>原工号规则调整</td><td>张三（zhang san 00000001）</td><td>2024-09-01 10:22</td></tr>
+              </tbody>
+            </table>
+            <div class="alert alert-info mt8">换号记录不可删除；工号逐个递增且永不复用，旧短工号不会再被占用。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══════ 页面10：员工编辑抽屉 ═══════ -->
+      <div class="proto-note">
+<b>页面 10 · 员工编辑抽屉</b>　① 可编辑：出生年月/地址/手机/邮箱/部门/岗位；② 姓名修改需二次确认（影响长工号重算）；③ 手机/邮箱修改校验全平台唯一；④ 工号相关字段置灰不可编辑；⑤ 所有修改留操作日志（记录修改前后值）。
+</div>
+      <div class="demo-overlay drawer-host">
+        <div class="drawer-mock">
+          <div class="dialog-header"><span>编辑员工 · 赵六（z00000004）</span><span class="close">✕</span></div>
+          <div class="dialog-body">
+            <div class="form-col">
+              <div class="form-item"><label>姓名</label><input class="input disabled" value="赵六" style="width:200px;"><span class="form-tip">修改姓名需二次确认，长工号将重新计算</span></div>
+              <div class="form-row">
+                <div class="form-item"><label>工号 / 短工号</label><input class="input disabled" value="00000004 / z00000004"><span class="form-tip">由系统管理，如需变更请使用「换工号」</span></div>
+              </div>
+              <div class="form-row">
+                <div class="form-item"><label>出生年月</label><input class="input" value="1996-04"></div>
+                <div class="form-item"><label>手机号码</label><input class="input" value="13600778899"><span class="form-error">✓ 该手机号当前未被其他员工占用</span></div>
+              </div>
+              <div class="form-item"><label>地址</label><input class="input" value="杭州市滨江区江南大道 88 号"></div>
+              <div class="form-row">
+                <div class="form-item"><label>部门</label><select class="select"><option>技术部 / 平台组</option><option>技术部 / 后端组</option></select></div>
+                <div class="form-item"><label>岗位</label><select class="select"><option>测试工程师</option><option>测试主管</option></select></div>
+              </div>
+            </div>
+          </div>
+          <div class="dialog-footer"><button class="btn">取消</button><button class="btn btn-primary">保存修改</button></div>
+        </div>
+      </div>
+
+      <!-- ═══════ 页面11：查询空态 ═══════ -->
+      <div class="proto-note">
+<b>页面 11 · 查询空态</b>　搜索「99999」无结果。空态需给出可行动建议（尝试姓名或工号、清空筛选）。
+</div>
+      <div class="card">
+        <div class="search-bar">
+          <div class="form-item"><label>关键字</label><input class="input" style="width:220px;" value="99999"></div>
+          <button class="btn btn-primary">查询</button>
+        </div>
+        <div class="empty-state">
+          <div class="icon">🔍</div>
+          <div>未找到「<b>99999</b>」相关员工</div>
+          <div class="mt8" style="font-size:13px;">试试按姓名拼音或工号搜索，或<button class="btn-text">清空筛选条件</button></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</body>
+</html>
