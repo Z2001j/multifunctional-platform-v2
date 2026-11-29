@@ -1,0 +1,123 @@
+<template>
+  <div class="page-card">
+    <el-tabs v-model="tab" @tab-change="load">
+      <el-tab-pane label="我的待办" name="todo">
+        <el-table :data="rows" v-loading="loading" stripe>
+          <el-table-column label="任务" min-width="220">
+            <template #default="{ row }"><b>{{ row.nodeName }}</b><div class="muted mono">{{ row.instanceId }}</div></template>
+          </el-table-column>
+          <el-table-column prop="createdAt" label="到达时间" width="160" />
+          <el-table-column label="时限" width="160">
+            <template #default="{ row }"><span :style="row.deadline && row.deadline < now ? 'color:#DC2626' : ''">{{ row.deadline || '—' }}</span></template>
+          </el-table-column>
+          <el-table-column label="催办" width="80">
+            <template #default="{ row }">{{ row.urgeCount }} 次</template>
+          </el-table-column>
+          <el-table-column label="操作" width="150" fixed="right">
+            <template #default="{ row }">
+              <el-button text type="primary" size="small" @click="$router.push(`/todo/detail/${row.id}`)">处理</el-button>
+              <el-button text size="small" @click="$router.push(`/todo/instance/${row.instanceId}`)">流程单</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </el-tab-pane>
+      <el-tab-pane label="已办" name="done">
+        <el-table :data="rows" v-loading="loading" stripe>
+          <el-table-column label="任务" min-width="200">
+            <template #default="{ row }"><b>{{ row.nodeName }}</b><div class="muted mono">{{ row.instanceId }}</div></template>
+          </el-table-column>
+          <el-table-column label="我的动作" width="110">
+            <template #default="{ row }">
+              <el-tag size="small" :type="row.status === 'AGREED' ? 'success' : row.status === 'REJECTED' ? 'danger' : 'info'">
+                {{ { AGREED: '同意', REJECTED: '驳回', TRANSFERRED: '转审' }[row.status] }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="opinion" label="处理意见" min-width="160" />
+          <el-table-column prop="finishedAt" label="处理时间" width="160" />
+          <el-table-column label="操作" width="90" fixed="right">
+            <template #default="{ row }">
+              <el-button text type="primary" size="small" @click="$router.push(`/todo/instance/${row.instanceId}`)">详情</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </el-tab-pane>
+      <el-tab-pane label="我发起的" name="initiated">
+        <el-table :data="instances" v-loading="loading" stripe>
+          <el-table-column prop="title" label="标题" min-width="180" />
+          <el-table-column prop="bizType" label="业务分类" width="100" />
+          <el-table-column label="当前节点" width="120"><template #default="{ row }">{{ row.currentNode || '—' }}</template></el-table-column>
+          <el-table-column label="状态" width="90">
+            <template #default="{ row }">
+              <el-tag size="small" :type="row.status === 'RUNNING' ? 'primary' : row.status === 'COMPLETED' ? 'success' : 'info'">
+                {{ { RUNNING: '运行中', COMPLETED: '已办结', TERMINATED: '已撤单' }[row.status] }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="createdAt" label="发起时间" width="160" />
+          <el-table-column label="操作" width="170" fixed="right">
+            <template #default="{ row }">
+              <el-button text type="primary" size="small" @click="$router.push(`/todo/instance/${row.id}`)">进度</el-button>
+              <el-button text size="small" v-if="row.status === 'RUNNING'" @click="doUrge(row)">催办</el-button>
+              <el-button text type="danger" size="small" v-if="row.status === 'RUNNING'" @click="doRecall(row)">撤回</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </el-tab-pane>
+      <el-tab-pane label="抄送我的" name="cc">
+        <el-table :data="instances" v-loading="loading" stripe>
+          <el-table-column prop="title" label="标题" min-width="200" />
+          <el-table-column prop="initiatorId" label="发起人" width="130" />
+          <el-table-column prop="createdAt" label="时间" width="160" />
+          <el-table-column label="操作" width="90" fixed="right">
+            <template #default="{ row }">
+              <el-button text type="primary" size="small" @click="$router.push(`/todo/instance/${row.id}`)">查看</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </el-tab-pane>
+    </el-tabs>
+    <el-pagination background layout="total, prev, pager, next" style="justify-content:flex-end;margin-top:12px"
+                   :total="total" :page-size="query.pageSize" v-model:current-page="query.pageNum" @current-change="load" />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import { todoPage, donePage, ccPage, instanceAll, instanceUrge, instanceRecall } from '../../api'
+
+const tab = ref('todo')
+const rows = ref<any[]>([])
+const instances = ref<any[]>([])
+const total = ref(0)
+const loading = ref(false)
+const query = reactive({ pageNum: 1, pageSize: 20 })
+const now = Date.now()
+
+const load = async () => {
+  loading.value = true
+  try {
+    if (tab.value === 'todo') {
+      const d: any = await todoPage(query); rows.value = d.list; total.value = d.total
+    } else if (tab.value === 'done') {
+      const d: any = await donePage(query); rows.value = d.list; total.value = d.total
+    } else if (tab.value === 'initiated') {
+      const d: any = await instanceAll({ ...query, initiatorSelf: true }); instances.value = d.list; total.value = d.total
+    } else {
+      const d: any = await ccPage(query); instances.value = d.list; total.value = d.total
+    }
+  } finally { loading.value = false }
+}
+const doUrge = async (row: any) => {
+  const n: any = await instanceUrge(row.id)
+  ElMessage.success(`已催办 ${n} 人`)
+}
+const doRecall = async (row: any) => {
+  try {
+    await instanceRecall(row.id)
+    ElMessage.success('已撤回')
+    load()
+  } catch { /* 撤回失败由后端给出原因 */ }
+}
+
+onMounted(load)
+</script>

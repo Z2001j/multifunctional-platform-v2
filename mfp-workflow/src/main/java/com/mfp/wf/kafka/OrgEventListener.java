@@ -23,7 +23,8 @@ public class OrgEventListener {
     private final WorkflowEngine engine;
 
     @KafkaListener(topics = "mfp-org-event", groupId = "mfp-workflow")
-    public void onOrgEvent(OrgEvent event) {
+    public void onOrgEvent(String raw) {
+        OrgEvent event = raw == null ? null : com.mfp.common.json.JsonUtil.fromJson(raw, OrgEvent.class);
         if (event == null || !OrgEvent.EMP_RESIGNED.equals(event.getType())
                 || event.getEmpId() == null) {
             return;

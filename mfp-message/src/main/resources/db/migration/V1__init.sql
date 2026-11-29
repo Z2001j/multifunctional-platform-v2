@@ -6,7 +6,7 @@ CREATE TABLE msg_template (
   channel    VARCHAR(16)  NOT NULL DEFAULT 'INBOX',  -- INBOX / EMAIL(预留)
   content    TEXT         NOT NULL,                  -- 支持 ${变量}
   status     VARCHAR(16)  NOT NULL DEFAULT 'ENABLED',
-  created_at TIMESTAMPTZ  NOT NULL DEFAULT now()
+  created_at TIMESTAMP  NOT NULL DEFAULT now()
 );
 
 CREATE TABLE msg_message (
@@ -17,7 +17,7 @@ CREATE TABLE msg_message (
   biz_type   VARCHAR(32),
   biz_key    VARCHAR(64),
   sender_id  VARCHAR(11),
-  created_at TIMESTAMPTZ  NOT NULL DEFAULT now()
+  created_at TIMESTAMP  NOT NULL DEFAULT now()
 );
 
 CREATE TABLE msg_message_receiver (
@@ -25,7 +25,7 @@ CREATE TABLE msg_message_receiver (
   message_id BIGSERIAL    NOT NULL,
   emp_id     VARCHAR(11)  NOT NULL,
   read_flag  BOOLEAN      NOT NULL DEFAULT FALSE,
-  read_at    TIMESTAMPTZ
+  read_at    TIMESTAMP
 );
 CREATE INDEX idx_msg_recv ON msg_message_receiver (emp_id, read_flag);
 CREATE UNIQUE INDEX uq_msg_recv ON msg_message_receiver (message_id, emp_id);
@@ -38,7 +38,7 @@ CREATE TABLE msg_send_log (
   status      VARCHAR(16) NOT NULL,   -- SENT / FAILED
   retry_count INT         NOT NULL DEFAULT 0,
   error       VARCHAR(500),
-  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at  TIMESTAMP NOT NULL DEFAULT now()
 );
 
 CREATE TABLE sys_operation_log (
@@ -51,7 +51,7 @@ CREATE TABLE sys_operation_log (
   ip         VARCHAR(64),
   success    BOOLEAN      NOT NULL DEFAULT TRUE,
   error_msg  VARCHAR(500),
-  created_at TIMESTAMPTZ  NOT NULL DEFAULT now()
+  created_at TIMESTAMP  NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_oplog_emp ON sys_operation_log (emp_id, created_at DESC);
 CREATE INDEX idx_oplog_module ON sys_operation_log (module, created_at DESC);

@@ -13,12 +13,12 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class KafkaAuditPublisher implements AuditPublisher {
 
-    private final KafkaTemplate<String, AuditEvent> kafkaTemplate;
+    private final KafkaTemplate<String, String> kafkaTemplate;
 
     @Override
     public void publish(AuditEvent event) {
         try {
-            kafkaTemplate.send(KafkaTopics.AUDIT, String.valueOf(System.nanoTime()), event);
+            kafkaTemplate.send(KafkaTopics.AUDIT, String.valueOf(System.nanoTime()), com.mfp.common.json.JsonUtil.toJson(event));
         } catch (Exception e) {
             log.warn("审计事件发送失败: {}", e.getMessage());
         }

@@ -72,7 +72,7 @@ public class MessageService {
         String content = render(tpl.getContent(), context);
         sendInbox(templateCode, title, content,
                 context == null ? null : (String) context.get("instanceId"),
-                null, String.valueOf(empId), null);
+                null, String.valueOf(empId), List.of(String.valueOf(empId)));
     }
 
     /** 站内信落库（channel 适配器：INBOX 即达；EMAIL/SMS 记录发送日志待重试） */

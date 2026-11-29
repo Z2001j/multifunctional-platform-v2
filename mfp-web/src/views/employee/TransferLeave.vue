@@ -1,0 +1,213 @@
+<template>
+  <div class="page-card">
+    <el-tabs v-model="tab">
+      <el-tab-pane label="转岗记录" name="transfer">
+        <div class="toolbar" style="justify-content:flex-end">
+          <el-button type="primary" @click="openTransfer" v-if="can('emp:transfer')">员工转岗</el-button>
+        </div>
+        <el-table :data="transfers" v-loading="loading" stripe>
+          <el-table-column prop="empId" label="平台人员ID" width="130" />
+          <el-table-column label="变更">
+            <template #default="{ row }">{{ deptNameOf(row.oldDeptId) }} / 岗位{{ row.oldPositionId }} → <b>{{ deptNameOf(row.newDeptId) }} / 岗位{{ row.newPositionId }}</b></template>
+          </el-table-column>
+          <el-table-column prop="effectiveDate" label="生效日期" width="120" />
+          <el-table-column prop="operatorId" label="操作人" width="130" />
+          <el-table-column prop="createdAt" label="时间" width="170" />
+        </el-table>
+      </el-tab-pane>
+      <el-tab-pane label="离职记录" name="resign">
+        <div class="toolbar" style="justify-content:flex-end">
+          <el-button type="danger" plain @click="openResign" v-if="can('emp:resign')">离职处理</el-button>
+        </div>
+        <el-table :data="resigned" v-loading="loading" stripe>
+          <el-table-column label="员工" min-width="170">
+            <template #default="{ row }">{{ row.name }}<div class="muted mono">{{ row.longNo }}</div></template>
+          </el-table-column>
+          <el-table-column prop="leaveDate" label="离职日期" width="120" />
+          <el-table-column prop="leaveReason" label="原因" />
+          <el-table-column label="状态" width="90">
+            <template #default><el-tag type="info" size="small">已离职</el-tag></template>
+          </el-table-column>
+        </el-table>
+      </el-tab-pane>
+    </el-tabs>
+
+    <!-- 转岗对话框 -->
+    <el-dialog v-model="transferDialog" title="员工转岗" width="560" destroy-on-close>
+      <el-form label-width="90px">
+        <el-form-item label="员工">
+          <el-select v-model="transferForm.empId" filterable remote :remote-method="searchEmp" style="width:100%" placeholder="输入姓名或工号搜索">
+            <el-option v-for="e in empOptions" :key="e.id" :label="`${e.name}（${e.longNo}）`" :value="e.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="新部门">
+          <el-tree-select v-model="transferForm.newDeptId" :data="deptTreeData" check-strictly style="width:100%" />
+        </el-form-item>
+        <el-form-item label="新岗位">
+          <el-select v-model="transferForm.newPositionId" style="width:100%">
+            <el-option v-for="p in posList" :key="p.id" :label="p.name" :value="p.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="生效日期"><el-date-picker v-model="transferForm.effectiveDate" type="date" value-format="YYYY-MM-DD" /></el-form-item>
+      </el-form>
+      <el-alert type="info" :closable="false" title="转岗仅变更部门与岗位，工号、登录账号与权限保持不变；变更将记录到转岗历史。" />
+      <template #footer>
+        <el-button @click="transferDialog = false">取消</el-button>
+        <el-button type="primary" @click="doTransfer">确认转岗</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 离职处理 -->
+    <el-dialog v-model="resignDialog" title="离职处理" width="560" destroy-on-close>
+      <el-form label-width="90px">
+        <el-form-item label="员工">
+          <el-select v-model="resignForm.empId" filterable remote :remote-method="searchEmp" style="width:100%" placeholder="输入姓名或工号搜索">
+            <el-option v-for="e in empOptions" :key="e.id" :label="`${e.name}（${e.longNo}）`" :value="e.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="离职日期"><el-date-picker v-model="resignForm.leaveDate" type="date" value-format="YYYY-MM-DD" /></el-form-item>
+        <el-form-item label="离职原因">
+          <el-select v-model="resignForm.reason" style="width:100%">
+            <el-option label="个人原因" value="个人原因" /><el-option label="合同到期" value="合同到期" /><el-option label="组织调整" value="组织调整" />
+          </el-select>
+        </el-form-item>
+        <el-alert v-if="needPolicy" type="warning" :closable="false" style="margin-bottom:12px"
+                  title="该员工存在未办结待办，请选择处理方式：" />
+        <template v-if="needPolicy">
+          <el-radio-group v-model="resignForm.taskPolicy" style="margin-left:90px">
+            <el-radio value="TRANSFER">转交给指定人员</el-radio>
+            <el-radio value="TERMINATE">终止其流程单</el-radio>
+          </el-radio-group>
+          <el-form-item v-if="resignForm.taskPolicy === 'TRANSFER'" label="转交人">
+            <el-select v-model="resignForm.targetEmpId" filterable remote :remote-method="searchEmp" style="width:100%">
+              <el-option v-for="e in empOptions.filter(x => x.id !== resignForm.empId)" :key="e.id" :label="`${e.name}（${e.longNo}）`" :value="e.id" />
+            </el-select>
+          </el-form-item>
+        </template>
+      </el-form>
+      <template #footer>
+        <el-button @click="resignDialog = false">取消</el-button>
+        <el-button type="danger" @click="doResign">下一步（确认离职）</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 二次确认 -->
+    <el-dialog v-model="confirmDialog" title="确认离职操作" width="480" destroy-on-close>
+      <el-alert type="error" :closable="false"
+                title="离职后：登录账号立即停用不可再登录；档案与历史数据保留，可撤销恢复；未办结流程单按所选方式处理。" />
+      <el-form label-width="140px" style="margin-top:14px">
+        <el-form-item label="请输入「确认」以继续"><el-input v-model="confirmWord" /></el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="confirmDialog = false">取消</el-button>
+        <el-button type="danger" :disabled="confirmWord !== '确认'" @click="doResignFinal">确认离职</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import { empPage, empTransfer, empResign, deptTree, positions, empSearch } from '../../api'
+import { useAuthStore } from '../../stores/auth'
+
+const authStore = useAuthStore()
+const can = (code: string) => authStore.hasPerm(code)
+const tab = ref('transfer')
+const loading = ref(false)
+const transfers = ref<any[]>([])
+const resigned = ref<any[]>([])
+const deptList = ref<any[]>([])
+const posList = ref<any[]>([])
+const empOptions = ref<any[]>([])
+
+const transferDialog = ref(false)
+const resignDialog = ref(false)
+const confirmDialog = ref(false)
+const confirmWord = ref('')
+const transferForm = reactive<any>({ empId: '', newDeptId: undefined, newPositionId: undefined, effectiveDate: '' })
+const resignForm = reactive<any>({ empId: '', leaveDate: '', reason: '个人原因', taskPolicy: '', targetEmpId: '' })
+const needPolicy = ref(false)
+
+const deptTreeData = computed(() => decorate(deptList.value))
+function decorate(list: any[]): any[] {
+  return (list || []).map(d => ({ value: d.id, label: d.name, children: decorate(d.children || []) }))
+}
+const deptNameOf = (id: any) => {
+  const find = (list: any[]): any => {
+    for (const d of list) {
+      if (d.id === id) return d
+      const hit = find(d.children || [])
+      if (hit) return hit
+    }
+    return null
+  }
+  return find(deptList.value)?.name || '—'
+}
+
+const searchEmp = async (kw: string) => {
+  if (!kw) return
+  empOptions.value = await empSearch(kw) as any
+}
+
+const load = async () => {
+  loading.value = true
+  try {
+    // 转岗记录：聚合近期员工的转岗历史（取最近 20 个在职员工）
+    const page: any = await empPage({ pageNum: 1, pageSize: 20, status: 'ACTIVE' })
+    const merged: any[] = []
+    for (const e of page.list.slice(0, 10)) {
+      try {
+        const h: any[] = await (await import('../../api')).empTransferHistory(e.id)
+        h.forEach(x => { x.empId = e.id; merged.push(x) })
+      } catch { /* ignore */ }
+    }
+    transfers.value = merged.sort((a, b) => b.id - a.id).slice(0, 50)
+    resigned.value = (await empPage({ pageNum: 1, pageSize: 20, status: 'RESIGNED' })).list
+  } finally {
+    loading.value = false
+  }
+}
+
+const openTransfer = () => {
+  Object.assign(transferForm, { empId: '', newDeptId: undefined, newPositionId: undefined, effectiveDate: '' })
+  transferDialog.value = true
+}
+const doTransfer = async () => {
+  if (!transferForm.empId || !transferForm.newDeptId) return ElMessage.warning('请选择员工与新部门')
+  await empTransfer(transferForm.empId, transferForm)
+  ElMessage.success('转岗成功，不影响工号与权限')
+  transferDialog.value = false
+  load()
+}
+
+const openResign = () => {
+  Object.assign(resignForm, { empId: '', leaveDate: '', reason: '个人原因', taskPolicy: '', targetEmpId: '' })
+  needPolicy.value = false
+  resignDialog.value = true
+}
+const doResign = async () => {
+  if (!resignForm.empId || !resignForm.leaveDate) return ElMessage.warning('请选择员工与离职日期')
+  try {
+    await empResign(resignForm.empId, resignForm)
+    ElMessage.success('离职处理完成，账号已停用')
+    resignDialog.value = false
+    load()
+  } catch (e: any) {
+    if (e?.code === 20010) {
+      needPolicy.value = true
+      ElMessage.warning(e.message)
+    }
+  }
+}
+const doResignFinal = async () => {
+  await empResign(resignForm.empId, resignForm)
+  ElMessage.success('离职处理完成，账号已停用')
+  confirmDialog.value = false
+  resignDialog.value = false
+  load()
+}
+
+onMounted(load)
+</script>

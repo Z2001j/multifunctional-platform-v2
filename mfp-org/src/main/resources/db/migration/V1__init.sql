@@ -19,9 +19,9 @@ CREATE TABLE emp_employee (
   type_code     VARCHAR(2)   NOT NULL DEFAULT '1',
   version       INT          NOT NULL DEFAULT 0,
   created_by    VARCHAR(11),
-  created_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
+  created_at    TIMESTAMP  NOT NULL DEFAULT now(),
   updated_by    VARCHAR(11),
-  updated_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
+  updated_at    TIMESTAMP  NOT NULL DEFAULT now(),
   deleted       BOOLEAN      NOT NULL DEFAULT FALSE
 );
 CREATE INDEX idx_emp_dept ON emp_employee (dept_id, status);
@@ -39,7 +39,7 @@ CREATE TABLE emp_no_history (
   reason        VARCHAR(200) NOT NULL,
   operator_id   VARCHAR(11)  NOT NULL,
   batch_no      VARCHAR(32),
-  created_at    TIMESTAMPTZ  NOT NULL DEFAULT now()
+  created_at    TIMESTAMP  NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_enh_emp ON emp_no_history (emp_id);
 
@@ -52,7 +52,7 @@ CREATE TABLE emp_transfer_log (
   new_position_id BIGINT,
   effective_date  DATE,
   operator_id     VARCHAR(11)  NOT NULL,
-  created_at      TIMESTAMPTZ  NOT NULL DEFAULT now()
+  created_at      TIMESTAMP  NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_tl_emp ON emp_transfer_log (emp_id);
 
@@ -67,7 +67,7 @@ CREATE TABLE org_department (
   sort_no    INT          NOT NULL DEFAULT 0,
   status     VARCHAR(16)  NOT NULL DEFAULT 'ENABLED',
   remark     VARCHAR(200),
-  created_at TIMESTAMPTZ  NOT NULL DEFAULT now()
+  created_at TIMESTAMP  NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_dept_path ON org_department (path);
 
@@ -87,7 +87,7 @@ CREATE TABLE org_group (
   rule_expr  JSONB,                             -- RULE型圈选条件 {"deptId":3,"positionId":2,"includeChildren":true}
   owner_id   VARCHAR(11),
   status     VARCHAR(16)  NOT NULL DEFAULT 'ENABLED',
-  created_at TIMESTAMPTZ  NOT NULL DEFAULT now()
+  created_at TIMESTAMP  NOT NULL DEFAULT now()
 );
 
 CREATE TABLE org_group_member (
@@ -107,7 +107,7 @@ CREATE TABLE emp_import_log (
   payload    JSONB,                             -- 校验通过的行数据（执行时读取）
   errors     JSONB,                             -- 校验失败行
   operator_id VARCHAR(11) NOT NULL,
-  created_at TIMESTAMPTZ  NOT NULL DEFAULT now()
+  created_at TIMESTAMP  NOT NULL DEFAULT now()
 );
 
 -- 全局序列：工号（一个一个递增，永不复用）与平台人员ID

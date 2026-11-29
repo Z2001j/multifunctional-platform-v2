@@ -30,8 +30,9 @@ public class MsgKafkaListeners {
     private final KafkaTemplate<String, AuditEvent> auditTemplate;
 
     @KafkaListener(topics = KafkaTopics.MSG_SEND, groupId = "mfp-message")
-    public void onMsgSend(Map<String, Object> body) {
+    public void onMsgSend(String raw) {
         try {
+            Map<String, Object> body = com.mfp.common.json.JsonUtil.fromJson(raw, new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
             String template = String.valueOf(body.get("template"));
             Map<String, Object> context = (Map<String, Object>) body.get("context");
             messageService.sendByTemplate(template, context);
@@ -41,8 +42,9 @@ public class MsgKafkaListeners {
     }
 
     @KafkaListener(topics = KafkaTopics.AUDIT, groupId = "mfp-message")
-    public void onAudit(AuditEvent event) {
+    public void onAudit(String raw) {
         try {
+            AuditEvent event = com.mfp.common.json.JsonUtil.fromJson(raw, AuditEvent.class);
             OperationLog entry = new OperationLog();
             entry.setModule(event.getModule());
             entry.setAction(event.getAction());

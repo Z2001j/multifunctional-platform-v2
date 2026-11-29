@@ -17,12 +17,12 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class KafkaPublishers {
 
-    private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final KafkaTemplate<String, String> kafkaTemplate;
     private final KafkaTemplate<String, AuditEvent> auditTemplate;
 
     public void publishOrgEvent(OrgEvent event) {
         try {
-            kafkaTemplate.send(KafkaTopics.ORG_EVENT, event.getEmpId(), event);
+            kafkaTemplate.send(KafkaTopics.ORG_EVENT, event.getEmpId(), com.mfp.common.json.JsonUtil.toJson(event));
         } catch (Exception e) {
             log.warn("组织事件发送失败({}): {}", event.getType(), e.getMessage());
         }
@@ -31,7 +31,7 @@ public class KafkaPublishers {
     public void publishProcessEvent(String type, String bizKey, String payload) {
         try {
             kafkaTemplate.send(KafkaTopics.PROCESS_EVENT, bizKey,
-                    java.util.Map.of("type", type, "bizKey", bizKey, "payload", payload));
+                    com.mfp.common.json.JsonUtil.toJson(java.util.Map.of("type", type, "bizKey", bizKey, "payload", payload)));
         } catch (Exception e) {
             log.warn("流程事件发送失败({}): {}", type, e.getMessage());
         }
@@ -39,7 +39,7 @@ public class KafkaPublishers {
 
     public void publishMetaSync(String msgKey, Object payload) {
         try {
-            kafkaTemplate.send(KafkaTopics.META_SYNC, msgKey, payload);
+            kafkaTemplate.send(KafkaTopics.META_SYNC, msgKey, com.mfp.common.json.JsonUtil.toJson(payload));
         } catch (Exception e) {
             log.warn("元数据同步事件发送失败: {}", e.getMessage());
         }

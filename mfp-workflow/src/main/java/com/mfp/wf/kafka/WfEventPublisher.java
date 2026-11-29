@@ -18,7 +18,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class WfEventPublisher {
 
-    private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final KafkaTemplate<String, String> kafkaTemplate;
     private final KafkaTemplate<String, AuditEvent> auditTemplate;
 
     /** 待办生成（供角标/推送） */
@@ -51,7 +51,7 @@ public class WfEventPublisher {
 
     private void send(String topic, String key, Object body) {
         try {
-            kafkaTemplate.send(topic, key, body);
+            kafkaTemplate.send(topic, key, com.mfp.common.json.JsonUtil.toJson(body));
         } catch (Exception e) {
             log.warn("事件发送失败({}): {}", topic, e.getMessage());
         }

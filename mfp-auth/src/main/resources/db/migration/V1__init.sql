@@ -7,11 +7,11 @@ CREATE TABLE auth_account (
   pwd_changed   BOOLEAN      NOT NULL DEFAULT FALSE,
   status        VARCHAR(16)  NOT NULL DEFAULT 'ACTIVE',
   fail_count    INT          NOT NULL DEFAULT 0,
-  lock_until    TIMESTAMPTZ,
-  last_login_at TIMESTAMPTZ,
+  lock_until    TIMESTAMP,
+  last_login_at TIMESTAMP,
   last_login_ip VARCHAR(64),
-  created_at    TIMESTAMPTZ  NOT NULL DEFAULT now(),
-  updated_at    TIMESTAMPTZ  NOT NULL DEFAULT now()
+  created_at    TIMESTAMP  NOT NULL DEFAULT now(),
+  updated_at    TIMESTAMP  NOT NULL DEFAULT now()
 );
 
 CREATE TABLE sys_role (
@@ -20,7 +20,7 @@ CREATE TABLE sys_role (
   name       VARCHAR(50)  NOT NULL,
   remark     VARCHAR(200),
   status     VARCHAR(16)  NOT NULL DEFAULT 'ENABLED',
-  created_at TIMESTAMPTZ  NOT NULL DEFAULT now()
+  created_at TIMESTAMP  NOT NULL DEFAULT now()
 );
 
 CREATE TABLE sys_permission (
@@ -69,7 +69,7 @@ CREATE TABLE sys_login_log (
   ip         VARCHAR(64),
   user_agent VARCHAR(200),
   message    VARCHAR(100),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  created_at TIMESTAMP NOT NULL DEFAULT now()
 );
 
 CREATE INDEX idx_login_log_emp ON sys_login_log (emp_id, created_at DESC);

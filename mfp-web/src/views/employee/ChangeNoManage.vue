@@ -1,0 +1,223 @@
+<template>
+  <div class="page-card">
+    <div class="toolbar">
+      <div>
+        <el-button type="primary" @click="singleDialog = true" v-if="can('emp:change-no')">🔁 单个换工号</el-button>
+        <el-button @click="wizardVisible = true" v-if="can('emp:batch-change-no')">📚 批量换工号</el-button>
+      </div>
+      <span class="muted">换号记录不可删除；工号逐个递增且永不复用</span>
+    </div>
+
+    <!-- 记录列表 -->
+    <el-table :data="history" v-loading="loading" stripe>
+      <el-table-column label="员工" min-width="170">
+        <template #default="{ row }">{{ row.empName }}<div class="muted mono">{{ row.empLongNo }}</div></template>
+      </el-table-column>
+      <el-table-column label="旧工号 → 新工号">
+        <template #default="{ row }"><span class="mono">{{ pad(row.oldEmpNo) }} → <b>{{ pad(row.newEmpNo) }}</b></span></template>
+      </el-table-column>
+      <el-table-column label="旧短工号 → 新短工号">
+        <template #default="{ row }"><span class="mono">{{ row.oldShortNo }} → <b>{{ row.newShortNo }}</b></span></template>
+      </el-table-column>
+      <el-table-column label="类型" width="80">
+        <template #default="{ row }">
+          <el-tag size="small" :type="row.batchNo ? 'info' : 'primary'">{{ row.batchNo ? '批量' : '单个' }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column prop="reason" label="原因" min-width="140" />
+      <el-table-column prop="operatorId" label="操作人" width="120" />
+      <el-table-column prop="createdAt" label="时间" width="170" />
+      <el-table-column prop="batchNo" label="批次号" width="170" />
+    </el-table>
+    <el-pagination background layout="total, prev, pager, next" style="justify-content:flex-end;margin-top:12px"
+                   :total="total" :page-size="query.pageSize" v-model:current-page="query.pageNum" @current-change="load" />
+
+    <!-- 单个换号 -->
+    <el-dialog v-model="singleDialog" title="单个换工号" width="520" destroy-on-close>
+      <el-form label-width="90px">
+        <el-form-item label="员工长工号">
+          <el-select v-model="single.empId" filterable remote :remote-method="searchEmp" style="width:100%" placeholder="输入姓名或工号搜索">
+            <el-option v-for="e in empOptions" :key="e.id" :label="e.longNo" :value="e.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="新工号"><el-input v-model="single.newEmpNo" placeholder="留空自动取下一个可用号" /></el-form-item>
+        <el-form-item label="换号原因" required><el-input v-model="single.reason" type="textarea" /></el-form-item>
+      </el-form>
+      <el-alert type="error" :closable="false" title="旧工号将立即失效且不可再登录；权限与历史记录保持不变；记录不可删除。" />
+      <template #footer>
+        <el-button @click="singleDialog = false">取消</el-button>
+        <el-button type="danger" @click="doSingle">确认换号</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 批量向导 -->
+    <el-dialog v-model="wizardVisible" title="批量换工号" width="860" destroy-on-close @closed="resetWizard">
+      <el-steps :active="step" align-center style="margin-bottom:16px">
+        <el-step title="上传文件" /><el-step title="校验报告" /><el-step title="预览确认" /><el-step title="执行结果" />
+      </el-steps>
+
+      <div v-if="step === 0">
+        <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+          <b>上传批量换工号文件</b>
+          <el-button @click="downloadTemplate">⬇️ 下载 Excel 模板</el-button>
+        </div>
+        <el-upload drag :auto-upload="false" :limit="1" :on-change="onFileChange" accept=".xlsx,.xls">
+          <el-icon style="font-size:32px;color:#9CA3AF"><upload-filled /></el-icon>
+          <div>点击或拖拽 Excel 文件到此处上传</div>
+          <template #tip><div class="muted">模板列：旧工号（必填）｜新工号（留空自动取号）｜换号原因（必填）｜备注，单次最多 500 行</div></template>
+        </el-upload>
+        <div style="text-align:right;margin-top:12px">
+          <el-button type="primary" :disabled="!file" :loading="validating" @click="doValidate">上传并校验</el-button>
+        </div>
+      </div>
+
+      <div v-else-if="step === 1">
+        <el-alert type="info" :closable="false" style="margin-bottom:10px"
+                  :title="`共 ${report.length} 行：通过 ${okCount}，失败 ${failCount}`" />
+        <el-table :data="report" size="small" max-height="360">
+          <el-table-column prop="row" label="行号" width="70" />
+          <el-table-column prop="oldEmpNo" label="旧工号" width="100" />
+          <el-table-column prop="empName" label="员工" width="100" />
+          <el-table-column prop="newEmpNo" label="拟新工号" width="100" />
+          <el-table-column label="结果" width="90">
+            <template #default="{ row }"><el-tag size="small" :type="row.ok ? 'success' : 'danger'">{{ row.ok ? '通过' : '失败' }}</el-tag></template>
+          </el-table-column>
+          <el-table-column label="说明">
+            <template #default="{ row }"><span :style="row.ok ? '' : 'color:#DC2626'">{{ row.ok ? (row.resolvedNewEmpNo === -1 ? '执行时自动取号' : '新短工号将重算') : (row.error || row.reason2) }}</span></template>
+          </el-table-column>
+        </el-table>
+        <div style="text-align:right;margin-top:12px">
+          <el-button @click="step = 0">上一步</el-button>
+          <el-button type="primary" :disabled="okCount === 0" @click="step = 2">下一步（预览确认）</el-button>
+        </div>
+      </div>
+
+      <div v-else-if="step === 2">
+        <el-alert type="warning" :closable="false" style="margin-bottom:10px"
+                  :title="`即将对 ${okCount} 名员工执行换工号；执行后旧工号立即失效、不可恢复，请再次核对。`" />
+        <el-table :data="okRows" size="small" max-height="360">
+          <el-table-column prop="row" label="行号" width="70" />
+          <el-table-column prop="oldEmpNo" label="旧工号" width="100" />
+          <el-table-column prop="empName" label="员工" width="100" />
+          <el-table-column prop="newEmpNo" label="新工号" width="100" />
+          <el-table-column prop="reason" label="原因" />
+        </el-table>
+        <div style="text-align:right;margin-top:12px">
+          <el-button @click="step = 1">上一步</el-button>
+          <el-button type="danger" :loading="executing" @click="doExecute">确认执行（{{ okCount }} 条）</el-button>
+        </div>
+      </div>
+
+      <div v-else>
+        <el-alert type="success" :closable="false" style="margin-bottom:10px"
+                  :title="`执行完成：成功 ${result?.success}，失败 ${result?.fail}　批次号 ${result?.batchNo}`" />
+        <el-table :data="result?.report || []" size="small" max-height="360">
+          <el-table-column prop="empName" label="员工" width="100" />
+          <el-table-column label="执行状态" width="100">
+            <template #default="{ row }"><el-tag size="small" :type="row.ok ? 'success' : 'danger'">{{ row.ok ? '成功' : '失败' }}</el-tag></template>
+          </el-table-column>
+          <el-table-column label="说明">
+            <template #default="{ row }">{{ row.ok ? '新短工号已生效，旧号已失效' : row.error }}</template>
+          </el-table-column>
+        </el-table>
+        <div style="text-align:right;margin-top:12px">
+          <el-button type="primary" @click="finishWizard">完成</el-button>
+        </div>
+      </div>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import { UploadFilled } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+import { batchValidateChangeNo, batchExecuteChangeNo, importTemplateUrl, empSearch } from '../../api'
+import { useAuthStore } from '../../stores/auth'
+
+const authStore = useAuthStore()
+const can = (code: string) => authStore.hasPerm(code)
+
+const history = ref<any[]>([])
+const total = ref(0)
+const loading = ref(false)
+const query = reactive({ pageNum: 1, pageSize: 20 })
+const singleDialog = ref(false)
+const single = reactive({ empId: '', newEmpNo: '', reason: '' })
+const empOptions = ref<any[]>([])
+
+const wizardVisible = ref(false)
+const step = ref(0)
+const file = ref<File | null>(null)
+const validating = ref(false)
+const executing = ref(false)
+const report = ref<any[]>([])
+const batchNo = ref('')
+const result = ref<any>(null)
+
+const okRows = computed(() => report.value.filter(r => r.ok))
+const okCount = computed(() => okRows.value.length)
+const failCount = computed(() => report.value.filter(r => !r.ok).length)
+
+const pad = (n: any) => String(n).padStart(8, '0')
+
+const load = async () => {
+  loading.value = true
+  try {
+    // 换号记录：查询全部员工的换号历史聚合（演示：取最近员工的历史合并）
+    const data: any = await importTasks('BATCH_CHANGE_NO')
+    const merged: any[] = []
+    for (const t of (data || []).slice(0, 5)) {
+      const r = t.payload ? JSON.parse(t.payload) : []
+      for (const row of r) if (row.ok) merged.push({ ...row, batchNo: t.batchNo })
+    }
+    history.value = merged
+    total.value = merged.length
+  } finally {
+    loading.value = false
+  }
+}
+
+const searchEmp = async (kw: string) => {
+  if (!kw) return
+  empOptions.value = await empSearch(kw) as any
+}
+const doSingle = async () => {
+  if (!single.empId) return ElMessage.warning('请选择员工')
+  if (!single.reason?.trim()) return ElMessage.warning('换号原因必填')
+  const { empChangeNo } = await import('../../api')
+  await empChangeNo(single.empId, { newEmpNo: single.newEmpNo ? Number(single.newEmpNo) : null, reason: single.reason })
+  ElMessage.success('换号成功')
+  singleDialog.value = false
+  load()
+}
+
+const downloadTemplate = () => window.open(importTemplateUrl('BATCH_CHANGE_NO'))
+const onFileChange = (f: any) => { file.value = f.raw }
+const doValidate = async () => {
+  validating.value = true
+  try {
+    const fd = new FormData()
+    fd.append('file', file.value!)
+    const data: any = await batchValidateChangeNo(fd)
+    report.value = data.report
+    batchNo.value = data.batchNo
+    step.value = 1
+  } finally {
+    validating.value = false
+  }
+}
+const doExecute = async () => {
+  executing.value = true
+  try {
+    result.value = await batchExecuteChangeNo(batchNo.value)
+    step.value = 3
+  } finally {
+    executing.value = false
+  }
+}
+const resetWizard = () => { step.value = 0; file.value = null; report.value = []; result.value = null; batchNo.value = '' }
+const finishWizard = () => { wizardVisible.value = false; load() }
+
+onMounted(load)
+</script>

@@ -160,7 +160,7 @@ public class InstanceQueryService {
     private Map<String, Object> formSchemaOf(Long formId) {
         if (formId == null) return Map.of();
         FormDefinition f = formMapper.selectById(formId);
-        return f == null ? Map.of() : JsonUtil.fromJson(f.getSchema(), Map.class);
+        return f == null ? Map.of() : JsonUtil.fromJson(f.getSchemaJson(), Map.class);
     }
 
     /** 按表单 key 取最新版 schema（节点绑定表单） */
@@ -170,7 +170,7 @@ public class InstanceQueryService {
                 .eq(FormDefinition::getFormKey, formKey)
                 .orderByDesc(FormDefinition::getVersion)
                 .last("LIMIT 1"));
-        return f == null ? Map.of() : JsonUtil.fromJson(f.getSchema(), Map.class);
+        return f == null ? Map.of() : JsonUtil.fromJson(f.getSchemaJson(), Map.class);
     }
 
     private List<String> viewerRoles(String viewerId) {

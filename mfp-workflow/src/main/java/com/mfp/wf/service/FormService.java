@@ -62,7 +62,7 @@ public class FormService {
         form.setVersion(1);
         form.setStatus("DRAFT");
         form.setCreatorId(currentUserId());
-        validateSchema(form.getSchema());
+        validateSchema(form.getSchemaJson());
         formMapper.insert(form);
         return form;
     }
@@ -76,16 +76,16 @@ public class FormService {
             v2.setFormKey(old.getFormKey());
             v2.setName(old.getName());
             v2.setVersion(old.getVersion() + 1);
-            v2.setSchema(form.getSchema());
+            v2.setSchemaJson(form.getSchemaJson());
             v2.setStatus("DRAFT");
             v2.setCreatorId(currentUserId());
-            validateSchema(v2.getSchema());
+            validateSchema(v2.getSchemaJson());
             formMapper.insert(v2);
             return v2;
         }
         old.setName(form.getName());
-        old.setSchema(form.getSchema());
-        validateSchema(old.getSchema());
+        old.setSchemaJson(form.getSchemaJson());
+        validateSchema(old.getSchemaJson());
         formMapper.updateById(old);
         return old;
     }
@@ -96,7 +96,7 @@ public class FormService {
         if (!"DRAFT".equals(f.getStatus())) {
             throw new BizException(ErrorCode.PARAM_ERROR, "仅草稿可发布");
         }
-        validateSchema(f.getSchema());
+        validateSchema(f.getSchemaJson());
         f.setStatus("PUBLISHED");
         formMapper.updateById(f);
         return f;

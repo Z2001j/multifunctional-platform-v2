@@ -18,7 +18,8 @@ public class FormDefinition {
     private String name;
     private Integer version;
     /** schema JSON：fields[]{key,label,type,required,min,max,options...} */
-    private String schema;
+    @com.baomidou.mybatisplus.annotation.TableField("schema_json")
+    private String schemaJson;
     private String status;
     private String creatorId;
     private LocalDateTime createdAt;

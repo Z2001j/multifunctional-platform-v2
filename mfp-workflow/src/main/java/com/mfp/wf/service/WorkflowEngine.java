@@ -119,6 +119,13 @@ public class WorkflowEngine {
 
         switch (next.getType()) {
             case "END" -> complete(instance, def, data);
+            case "EXCLUSIVE_GATEWAY" -> advance(instance, def, model, data, next.getKey(), depth + 1);
+            case "PARALLEL_GATEWAY" -> {
+                // 简化实现：并行分支顺序展开（各分支节点任务均生成；汇合语义待后续版本）
+                for (ProcessModel.FlowDef f : model.flowsFrom(next.getKey())) {
+                    advance(instance, def, model, data, f.getTo(), depth + 1);
+                }
+            }
             case "CC" -> {
                 List<String> ccs = assigneeResolver.resolve(next.getAssignee(),
                         new AssigneeResolver.ResolveContext(instance.getInitiatorId(), data));
