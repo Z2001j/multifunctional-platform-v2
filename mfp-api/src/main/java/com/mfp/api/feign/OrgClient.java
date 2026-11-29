@@ -32,4 +32,8 @@ public interface OrgClient {
     /** 批量按 ID 查询人员（处理人解析、通讯录等场景） */
     @GetMapping("/employees/batch")
     R<List<EmployeeDTO>> batchEmployees(@RequestParam("empIds") List<String> empIds);
+
+    /** 群组解析成员（RULE 群组实时圈选；处理人=指定群组） */
+    @GetMapping("/groups/{id}/resolve")
+    R<List<String>> groupMembers(@PathVariable("id") Long groupId);
 }
