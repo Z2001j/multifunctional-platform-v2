@@ -1,7 +1,7 @@
 <template>
-  <div style="display:flex;gap:12px;height:calc(100vh - 120px)">
+  <div v-if="!error && (!loading || treeData.length)" class="u-flex u-gap-12px u-h-calc-100vh---120px">
     <!-- 左树 -->
-    <div class="page-card" style="width:300px;flex-shrink:0;overflow-y:auto">
+    <div class="page-card u-w-300px u-flexshrink-0 u-overflowy-auto">
       <div class="toolbar">
         <b>部门结构</b>
         <div>
@@ -11,9 +11,9 @@
       <el-tree ref="treeRef" :data="treeData" node-key="id" highlight-current default-expand-all
                :expand-on-click-node="false" @node-click="onSelect">
         <template #default="{ data }">
-          <div style="display:flex;align-items:center;gap:6px;width:100%">
+          <div  class="u-flex u-items-center u-gap-6px u-w-100pct">
             <span>{{ data.name }}</span>
-            <el-tag size="small" type="info" style="margin-left:auto">L{{ data.level }}</el-tag>
+            <el-tag size="small" type="info"  class="u-ml-auto">L{{ data.level }}</el-tag>
             <el-dropdown trigger="click" @command="cmd => nodeCmd(cmd, data)">
               <span class="node-ops">⋯</span>
               <template #dropdown>
@@ -31,9 +31,9 @@
     </div>
 
     <!-- 右详情 -->
-    <div class="page-card" style="flex:1;overflow-y:auto" v-if="current">
+    <div class="page-card u-flex-1 u-overflowy-auto" v-if="current">
       <div class="toolbar">
-        <span style="font-size:15px;font-weight:600">部门详情 · {{ current.name }}</span>
+        <span  class="u-text-15px u-font-semibold">部门详情 · {{ current.name }}</span>
         <el-tag size="small">第 {{ current.level }} 层 / 共 8 层上限</el-tag>
       </div>
       <el-descriptions :column="2" border>
@@ -44,13 +44,13 @@
         <el-descriptions-item label="路径" :span="2"><span class="mono">{{ current.path }}</span></el-descriptions-item>
       </el-descriptions>
 
-      <el-tabs v-model="tab" style="margin-top:14px" @tab-change="loadTab">
+      <el-tabs v-model="tab"  class="u-mt-14px" @tab-change="loadTab">
         <el-tab-pane label="成员" name="members">
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+          <div  class="u-flex u-items-center u-gap-10px u-mb-10px">
             <el-switch v-model="includeChildren" @change="loadMembers" />
-            <span style="font-size:13px">含子部门成员</span>
+            <span  class="u-text-13px">含子部门成员</span>
           </div>
-          <el-table :data="members" size="small">
+          <el-table empty-text="暂无数据" :data="members" size="small">
             <el-table-column label="长工号" min-width="170"><template #default="{ row }"><span class="mono">{{ row.longNo }}</span></template></el-table-column>
             <el-table-column label="姓名（短工号）"><template #default="{ row }">{{ row.name }}（{{ row.shortNo }}）</template></el-table-column>
             <el-table-column prop="positionName" label="岗位" />
@@ -60,18 +60,18 @@
           </el-table>
         </el-tab-pane>
         <el-tab-pane label="层级查询" name="hierarchy">
-          <div style="font-weight:600;margin-bottom:8px">完整上级路径</div>
+          <div  class="u-font-semibold u-mb-8px">完整上级路径</div>
           <el-breadcrumb>
             <el-breadcrumb-item v-for="a in ancestors" :key="a.id">{{ a.name }}</el-breadcrumb-item>
           </el-breadcrumb>
-          <div style="font-weight:600;margin:14px 0 8px">下级子树</div>
+          <div  class="u-font-semibold u-margin-14px-0-8px">下级子树</div>
           <el-tree :data="subtreeData" default-expand-all />
         </el-tab-pane>
         <el-tab-pane label="管理层查询" name="managers">
-          <el-timeline style="padding-left:6px;margin-top:6px">
+          <el-timeline  class="u-pl-6px u-mt-6px">
             <el-timeline-item v-for="(m, i) in managerChain" :key="i" :type="i === 0 ? 'primary' : ''">
-              <div style="font-weight:600">{{ m.deptName }}</div>
-              <div class="muted" style="margin-top:3px">
+              <div  class="u-font-semibold">{{ m.deptName }}</div>
+              <div class="muted u-mt-1">
                 负责人：{{ m.managerName || '未设置' }}
                 <span class="mono" v-if="m.managerLongNo">（{{ m.managerLongNo }}）</span>
               </div>
@@ -80,7 +80,7 @@
         </el-tab-pane>
       </el-tabs>
     </div>
-    <div class="page-card" style="flex:1" v-else>
+    <div class="page-card u-flex-1" v-else>
       <el-empty description="请选择左侧部门查看详情" />
     </div>
 
@@ -89,11 +89,11 @@
       <el-form label-width="90px">
         <el-form-item label="名称" required><el-input v-model="form.name" /></el-form-item>
         <el-form-item label="上级部门">
-          <el-tree-select v-model="form.parentId" :data="treeSelect" check-strictly style="width:100%" :disabled="!!form.id" />
+          <el-tree-select v-model="form.parentId" :data="treeSelect" check-strictly  class="u-w-full" :disabled="!!form.id" />
         </el-form-item>
         <el-form-item label="部门编码"><el-input v-model="form.code" placeholder="选填" /></el-form-item>
         <el-form-item label="负责人">
-          <el-select v-model="form.managerId" filterable remote :remote-method="searchEmp" style="width:100%" clearable placeholder="输入姓名搜索">
+          <el-select v-model="form.managerId" filterable remote :remote-method="searchEmp"  class="u-w-full" clearable placeholder="输入姓名搜索">
             <el-option v-for="e in empOptions" :key="e.id" :label="`${e.name}（${e.longNo}）`" :value="e.id" />
           </el-select>
         </el-form-item>
@@ -108,6 +108,9 @@
       </template>
     </el-dialog>
   </div>
+
+  <LoadingState v-if="loading && !treeData.length" type="detail" />
+  <ErrorState v-else-if="error" :error="error" @retry="load" />
 </template>
 
 <script setup lang="ts">
@@ -115,11 +118,16 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { deptTree, deptCreate, deptUpdate, deptDelete, deptHierarchy, deptManagers, deptMembers, empSearch } from '../../api'
 import { useAuthStore } from '../../stores/auth'
+import LoadingState from '../../components/LoadingState.vue'
+import ErrorState from '../../components/ErrorState.vue'
+import { toAppError, type AppError } from '../../utils/error'
 
 const authStore = useAuthStore()
 const can = (code: string) => authStore.hasPerm(code)
 
 const treeData = ref<any[]>([])
+const loading = ref(false)
+const error = ref<AppError | null>(null)
 const current = ref<any>(null)
 const tab = ref('members')
 const members = ref<any[]>([])
@@ -138,12 +146,20 @@ function decorate(list: any[]): any[] {
 }
 
 const load = async () => {
-  treeData.value = await deptTree() as any
-  if (current.value) {
-    const find = (list: any[]): any => list.find(d => d.id === current.value.id) ||
-      (list.map(d => find(d.children || [])).find(Boolean) || null)
-    current.value = find(treeData.value)
-    loadTab()
+  loading.value = true
+  error.value = null
+  try {
+    treeData.value = await deptTree() as any
+    if (current.value) {
+      const find = (list: any[]): any => list.find(d => d.id === current.value.id) ||
+        (list.map(d => find(d.children || [])).find(Boolean) || null)
+      current.value = find(treeData.value)
+      loadTab()
+    }
+  } catch (e) {
+    error.value = toAppError(e)
+  } finally {
+    loading.value = false
   }
 }
 const onSelect = (data: any) => { current.value = data; tab.value = 'members'; loadTab() }
@@ -206,6 +222,6 @@ onMounted(load)
 </script>
 
 <style scoped>
-.node-ops { margin-left: 4px; color: #9CA3AF; cursor: pointer; }
-.node-ops:hover { color: #2563EB; }
+.node-ops { margin-left: 4px; color: var(--mfp-color-text-tertiary); cursor: pointer; }
+.node-ops:hover { color: var(--mfp-color-primary); }
 </style>

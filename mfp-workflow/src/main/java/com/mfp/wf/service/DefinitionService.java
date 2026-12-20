@@ -31,6 +31,7 @@ import java.util.Map;
 public class DefinitionService {
 
     private final ProcessDefinitionMapper definitionMapper;
+    private final FormDefinitionMapper formMapper;
     private final WorkflowEngine engine;
     private final WfEventPublisher publisher;
 
@@ -80,6 +81,24 @@ public class DefinitionService {
         old.setContent(def.getContent());
         definitionMapper.updateById(old);
         return old;
+    }
+
+    /**
+     * 绑定/升级流程定义使用的表单版本（固定版本，显式操作；不影响已发起实例，实例在发起时已快照表单版本）。
+     * 只允许绑定已发布的表单版本；已发布流程定义也可通过此入口升级表单版本。
+     */
+    @Transactional
+    public ProcessDefinition bindForm(Long id, Long formId) {
+        ProcessDefinition def = detail(id);
+        if (formId == null) throw new BizException(ErrorCode.PARAM_ERROR, "formId 必填");
+        FormDefinition form = formMapper.selectById(formId);
+        if (form == null) throw new BizException(ErrorCode.NOT_FOUND, "表单定义不存在");
+        if (!"PUBLISHED".equals(form.getStatus())) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "只能绑定已发布的表单版本");
+        }
+        def.setFormId(formId);
+        definitionMapper.updateById(def);
+        return def;
     }
 
     /** 发布：校验通过 → 版本固化（已发布版本只读） */

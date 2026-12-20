@@ -14,6 +14,8 @@ import com.mfp.wf.service.WorkflowEngine;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -85,5 +87,34 @@ public class WfOpenController {
     public R<Integer> terminateByInitiator(@RequestBody Map<String, String> body) {
         return R.ok(engine.terminateAllByInitiator(body.get("initiatorId"),
                 body.getOrDefault("reason", "离职终止")));
+    }
+
+    /**
+     * 本月概览统计（工作台 month_stat 组件）
+     *
+     * 口径：以「本月我发起」为基准，三个数字满足 initiated = completed + running + 其它状态（如撤单）。
+     * 不按 completed_at 统计办结，避免「上月起、本月办结」被计入导致三个数对不上。
+     */
+    @GetMapping("/stats/month")
+    public R<Map<String, Long>> monthStats(@RequestParam String empId) {
+        LocalDateTime monthStart = LocalDate.now().withDayOfMonth(1).atStartOfDay();
+
+        long initiated = instanceMapper.selectCount(new LambdaQueryWrapper<ProcessInstance>()
+                .eq(ProcessInstance::getInitiatorId, empId)
+                .ge(ProcessInstance::getCreatedAt, monthStart));
+        long completed = instanceMapper.selectCount(new LambdaQueryWrapper<ProcessInstance>()
+                .eq(ProcessInstance::getInitiatorId, empId)
+                .eq(ProcessInstance::getStatus, "COMPLETED")
+                .ge(ProcessInstance::getCreatedAt, monthStart));
+        long running = instanceMapper.selectCount(new LambdaQueryWrapper<ProcessInstance>()
+                .eq(ProcessInstance::getInitiatorId, empId)
+                .eq(ProcessInstance::getStatus, "RUNNING")
+                .ge(ProcessInstance::getCreatedAt, monthStart));
+
+        Map<String, Long> stats = new java.util.LinkedHashMap<>();
+        stats.put("initiated", initiated);
+        stats.put("completed", completed);
+        stats.put("running", running);
+        return R.ok(stats);
     }
 }

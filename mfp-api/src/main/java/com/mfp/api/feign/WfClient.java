@@ -31,4 +31,11 @@ public interface WfClient {
     /** 终止（撤单）指定发起人的全部运行中实例（离职终止） */
     @PostMapping("/instances/terminate-by-initiator")
     R<Integer> terminateByInitiator(@RequestBody Map<String, String> body);
+
+    /**
+     * 本月概览统计：该员工本月发起的流程按状态分布
+     * 返回 {initiated, completed, running}，口径为「本月我发起」
+     */
+    @GetMapping("/stats/month")
+    R<Map<String, Long>> monthStats(@RequestParam("empId") String empId);
 }

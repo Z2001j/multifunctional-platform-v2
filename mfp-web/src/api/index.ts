@@ -60,13 +60,19 @@ export const defCopy = (id: any) => http.post(`/api/web/wf/definitions/${id}/cop
 export const defValidate = (content: string) => http.post('/api/web/wf/definitions/validate', { content })
 export const defBindings = (id: any) => http.get(`/api/web/wf/definitions/${id}/bindings`)
 export const defSaveBindings = (id: any, list: any) => http.put(`/api/web/wf/definitions/${id}/bindings`, list)
+export const defBindForm = (id: any, formId: any) => http.put(`/api/web/wf/definitions/${id}/form`, { formId })
 
 // ── 表单模板 ──
 export const formList = () => http.get('/api/web/wf/forms')
+export const formOverview = () => http.get('/api/web/wf/forms/overview')
+export const formVersions = (formKey: string) => http.get('/api/web/wf/forms/versions', { params: { formKey } })
 export const formDetail = (id: any) => http.get(`/api/web/wf/forms/${id}`)
 export const formCreate = (d: any) => http.post('/api/web/wf/forms', d)
 export const formSave = (id: any, d: any) => http.put(`/api/web/wf/forms/${id}`, d)
 export const formPublish = (id: any) => http.post(`/api/web/wf/forms/${id}/publish`)
+export const formCopy = (id: any) => http.post(`/api/web/wf/forms/${id}/copy`)
+export const formDelete = (id: any) => http.delete(`/api/web/wf/forms/${id}`)
+export const formDeleteGroup = (formKey: string) => http.delete('/api/web/wf/forms', { params: { formKey } })
 
 // ── 实例/任务 ──
 export const startInstance = (d: any) => http.post('/api/web/wf/instances', d)
@@ -82,6 +88,17 @@ export const ccPage = (p: any) => http.get('/api/web/wf/tasks/cc', { params: p }
 export const taskDetail = (id: string) => http.get(`/api/web/wf/tasks/${id}`)
 export const taskComplete = (id: string, d: any) => http.post(`/api/web/wf/tasks/${id}/complete`, d)
 export const taskSaveDraft = (id: string, d: any) => http.post(`/api/web/wf/tasks/${id}/save`, d)
+
+// ── 文件分片上传 ──
+export const fileUploadInit = (d: { fileName: string; fileSize: number; chunkTotal: number; chunkSize: number }) =>
+  http.post('/api/web/wf/files/upload/init', d)
+export const fileUploadChunk = (fd: FormData) =>
+  http.post('/api/web/wf/files/upload/chunk', fd, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 120000 })
+export const fileUploadMerge = (uploadId: string) =>
+  http.post('/api/web/wf/files/upload/merge', { uploadId })
+export const fileMeta = (fileId: string | number) => http.get(`/api/web/wf/files/${fileId}`)
+export const fileDelete = (fileId: string | number) => http.delete(`/api/web/wf/files/${fileId}`)
+export const fileDownloadUrl = (fileId: string | number) => `/api/web/wf/files/${fileId}/download`
 
 // ── 问卷 ──
 export const surveySend = (d: any) => http.post('/api/web/wf/surveys/send', d)

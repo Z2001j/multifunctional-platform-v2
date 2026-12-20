@@ -1,0 +1,9 @@
+graph LR
+    T01[T01 前端内核+FormRenderer] --> T02[T02 设计器增强]
+    T01 --> T03[T03 三页接入]
+    T04[T04 后端校验+规则内核] --> T05[T05 必填复核挂载]
+    T02 --> INT[联调与回归]
+    T03 --> INT
+    T05 --> INT
+    classDef p0 fill:#e8f0fe,stroke:#2563eb
+    class T01,T02,T03,T04,T05 p0

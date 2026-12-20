@@ -1,0 +1,52 @@
+/**
+ * 基础重置 —— 承接原 App.vue 的全局 <style> 块
+ * 只在 index.css 中统一引入，禁止在组件内重复定义全局规则。
+ */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body, #app {
+  height: 100%;
+  font-family: var(--mfp-font-family);
+}
+
+body {
+  background: var(--mfp-color-bg-page);
+  color: var(--mfp-color-text-primary);
+  font-size: var(--mfp-font-size-base);
+  line-height: var(--mfp-line-height-base);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 焦点可见性（键盘可访问性） */
+:focus-visible {
+  outline: 2px solid var(--mfp-color-primary);
+  outline-offset: 2px;
+}
+
+/* 细滚动条 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--mfp-color-border-strong);
+  border-radius: var(--mfp-radius-full);
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* 表格/i 标签的默认斜体修正 */
+i, cite, em {
+  font-style: normal;
+}
+
+a {
+  color: var(--mfp-color-primary);
+  text-decoration: none;
+}

@@ -12,7 +12,9 @@ import com.mfp.wf.engine.ButtonRuleEvaluator;
 import com.mfp.wf.engine.ConditionEvaluator;
 import com.mfp.wf.engine.FieldPermissionEvaluator;
 import com.mfp.wf.engine.FieldPermissionEvaluator.UserRelation;
+import com.mfp.wf.engine.FormRuleEvaluator;
 import com.mfp.wf.engine.model.ProcessModel;
+import com.mfp.wf.engine.model.ProcessModel.FieldPermDef;
 import com.mfp.wf.entity.*;
 import com.mfp.wf.kafka.WfEventPublisher;
 import com.mfp.wf.mapper.*;
@@ -36,7 +38,7 @@ import java.util.concurrent.atomic.AtomicLong;
 public class WorkflowEngine {
 
     public static final List<String> ALLOWED_BUTTONS =
-            List.of("SUBMIT", "AGREE", "REJECT", "TRANSFER", "RECALL", "TERMINATE", "SAVE", "URGE");
+            List.of("SUBMIT", "AGREE", "REJECT", "RETURN", "TRANSFER", "RECALL", "TERMINATE", "SAVE", "URGE");
 
     private final ProcessDefinitionMapper definitionMapper;
     private final FormDefinitionMapper formMapper;
@@ -50,6 +52,7 @@ public class WorkflowEngine {
     private final AssigneeResolver assigneeResolver;
     private final WfEventPublisher publisher;
     private final AuditPublisher auditPublisher;
+    private final ProcessAttachmentMapper attachmentMapper;
 
     private static final AtomicLong SEQ = new AtomicLong(0);
 
@@ -64,6 +67,7 @@ public class WorkflowEngine {
         ProcessInstance instance = new ProcessInstance();
         instance.setId(newId("PI"));
         instance.setDefinitionId(def.getId());
+        instance.setFormId(def.getFormId());
         instance.setBizType(bizType);
         instance.setBizId(bizId);
         instance.setTitle(title);
@@ -72,9 +76,16 @@ public class WorkflowEngine {
         instance.setCurrentNode(model.getNodes().get(0).getKey());
         instanceMapper.insert(instance);
 
-        FormData fd = saveFormData(null, instance.getId(), null, def.getFormId(), formData, initiatorId);
+        // V1.2 后端必填复核（发起链路）：schema 取实例快照的表单版本，键集由 FieldPermissionEvaluator 计算
+        enforceRequiredOnStart(instance, def, model.getNodes().get(0), formData, initiatorId);
+
+        FormData fd = saveFormData(null, instance.getId(), null, instance.getFormId(), formData, initiatorId);
         instance.setFormDataId(fd.getId());
         instanceMapper.updateById(instance);
+
+        // 发起节点附件同步：表单已落库且实例 formDataId 已更新，按发起节点 schema 写入流程附件表。
+        // 置于问卷分支之前，问卷形态发起人提交的附件同样落到 (实例, 发起节点, 字段) 关联上。
+        syncNodeAttachments(instance, def, model.getNodes().get(0).getKey(), parseData(fd), initiatorId);
 
         writeLog(instance, "start", "发起", "CREATE", initiatorId, null, null);
 
@@ -152,6 +163,61 @@ public class WorkflowEngine {
         }
     }
 
+    // ════════════════ 子流程触发（节点同意后按规则创建） ════════════════
+    /**
+     * 按节点的 subFlow 规则创建子流程实例。
+     * INNER：挂到本节点下（记录 parent/root/trigger），导航里显示单号再展开子流程节点；
+     * OUTER：独立实例，不挂到本节点。
+     * 条件用当前合并表单数据判定；子流程创建失败不影响主流程推进。
+     */
+    private void createSubFlowIfNeeded(ProcessInstance parent, ProcessDefinition parentDef,
+                                       ProcessModel.NodeDef node, Map<String, Object> data,
+                                       String operatorId) {
+        ProcessModel.SubFlowDef sub = node.getSubFlow();
+        if (sub == null || sub.getProcKey() == null || sub.getProcKey().isBlank()) return;
+        try {
+            String expr = sub.getCondition();
+            if (expr != null && !expr.isBlank() && !ConditionEvaluator.eval(expr, data)) return;
+
+            // 找到被调用流程的最新已发布定义
+            ProcessDefinition subDef = definitionMapper.selectOne(new LambdaQueryWrapper<ProcessDefinition>()
+                    .eq(ProcessDefinition::getProcKey, sub.getProcKey())
+                    .eq(ProcessDefinition::getStatus, "PUBLISHED")
+                    .orderByDesc(ProcessDefinition::getVersion)
+                    .last("LIMIT 1"));
+            if (subDef == null) {
+                log.warn("子流程定义不存在或未发布: {}", sub.getProcKey());
+                return;
+            }
+            // 防重复：同一父实例 + 触发节点 + 子流程定义只创建一个
+            long exists = instanceMapper.selectCount(new LambdaQueryWrapper<ProcessInstance>()
+                    .eq(ProcessInstance::getParentInstanceId, parent.getId())
+                    .eq(ProcessInstance::getTriggerNodeKey, node.getKey())
+                    .eq(ProcessInstance::getDefinitionId, subDef.getId()));
+            if (exists > 0) return;
+
+            String mode = sub.getMode() == null ? "INNER" : sub.getMode();
+            boolean inner = "INNER".equalsIgnoreCase(mode);
+            Map<String, Object> subData = data == null ? new LinkedHashMap<>() : new LinkedHashMap<>(data);
+            ProcessInstance child = startInstance(subDef, parent.getBizType(), parent.getId(),
+                    parent.getTitle() + " · 子流程(" + node.getName() + ")", subData,
+                    operatorId, null);
+            if (inner) {
+                child.setParentInstanceId(parent.getId());
+                child.setRootInstanceId(parent.getRootInstanceId() == null
+                        ? parent.getId() : parent.getRootInstanceId());
+                child.setTriggerNodeKey(node.getKey());
+                instanceMapper.updateById(child);
+            }
+            writeLog(parent, node.getKey(), node.getName(), "SUBFLOW", operatorId, child.getId(),
+                    (inner ? "内接" : "外接") + "子流程 " + child.getId());
+        } catch (Exception e) {
+            // 子流程失败不影响主流程推进
+            log.warn("创建子流程失败（已跳过）: parent={}, node={}, sub={}",
+                    parent.getId(), node.getKey(), sub.getProcKey(), e);
+        }
+    }
+
     /** 在指定节点按处理人解析与策略生成任务（ANY 或签 / ALL 会签 / SEQUENCE 依次） */
     private void createTasksAtNode(ProcessInstance instance, ProcessDefinition def,
                                    ProcessModel model, ProcessModel.NodeDef node, Map<String, Object> data) {
@@ -224,12 +290,17 @@ public class WorkflowEngine {
 
         switch (action) {
             case "SAVE" -> {
-                mergeFormData(instance, def, node, formData, operatorId, task);
+                Map<String, Object> saved = mergeFormData(instance, def, node, formData, operatorId, task);
+                // 附件关联同步（草稿也记，保存后详情页附件列表即可见）
+                syncNodeAttachments(instance, def, node == null ? null : node.getKey(), saved, operatorId);
                 writeLog(instance, node.getKey(), node.getName(), "SAVE", operatorId, null, "保存草稿");
                 return task;
             }
             case "AGREE" -> {
-                Map<String, Object> merged = mergeFormData(instance, def, node, formData, operatorId, task);
+                // 同意才强制必填；SAVE / saveDraft 沿用默认 false，草稿允许不完整
+                Map<String, Object> merged = mergeFormData(instance, def, node, formData, operatorId, task, true);
+                // 附件关联同步：先清 (实例,nodeKey,fieldKey) 旧关联再写入本次提交（驳回重传整体替换）
+                syncNodeAttachments(instance, def, node == null ? null : node.getKey(), merged, operatorId);
                 String policy = node.getAssignee().getPolicy() == null ? "ANY" : node.getAssignee().getPolicy();
 
                 // 策略判定：是否可以推进（会签未齐/依次审批未到末位则不推进）
@@ -288,7 +359,12 @@ public class WorkflowEngine {
                 writeLog(instance, node.getKey(), node.getName(), "AGREE", operatorId,
                         null, opinion == null ? "同意" : opinion);
                 if (shouldAdvance) {
-                    advance(instance, def, model, merged, node.getKey(), 0);
+                    // 节点同意后按配置触发子流程（推进前判定；失败不影响主流程推进）
+                    createSubFlowIfNeeded(instance, def, node, merged, operatorId);
+                    // __action 仅用于本次条件选边：用推进专用副本，避免污染已落库的表单数据
+                    Map<String, Object> dataWithAction = new LinkedHashMap<>(merged);
+                    dataWithAction.put("__action", "AGREE");
+                    advance(instance, def, model, dataWithAction, node.getKey(), 0);
                 }
                 return task;
             }
@@ -299,15 +375,42 @@ public class WorkflowEngine {
                 taskMapper.updateById(task);
                 writeLog(instance, node.getKey(), node.getName(), "REJECT", operatorId, null,
                         opinion == null ? "驳回" : opinion);
-                // 驳回目标：指定节点 > 上一节点 > 发起节点
+                voidPendingOfNode(instance, task.getNodeKey());
+                // __action 仅用于本次条件选边：用推进专用副本，避免污染已落库的表单数据
+                Map<String, Object> dataWithAction = new LinkedHashMap<>(currentData(instance));
+                dataWithAction.put("__action", "REJECT");
+                // 若当前节点配置了带 __action 的出边（如 __action == "REJECT"），按条件路由到驳回分支
+                boolean hasActionFlow = model.flowsFrom(node.getKey()).stream()
+                        .anyMatch(f -> f.getCondition() != null && f.getCondition().contains("__action"));
+                if (hasActionFlow) {
+                    // 条件路由语义：走分支线，不发送"被驳回"的退回提示
+                    advance(instance, def, model, dataWithAction, node.getKey(), 0);
+                } else {
+                    // 兼容兜底：未配置动作条件线时保持原退回行为（指定节点 > 上一节点 > 发起节点）
+                    String target = targetNodeId != null && !targetNodeId.isBlank()
+                            ? targetNodeId
+                            : (instance.getPrevNode() != null && !instance.getPrevNode().equals("start")
+                                ? instance.getPrevNode() : "start");
+                    advance(instance, def, model, dataWithAction, target, 0);
+                    notifyInitiator(instance, "你的流程单【" + instance.getTitle() + "】被驳回：" + (opinion == null ? "" : opinion));
+                }
+                return task;
+            }
+            case "RETURN" -> {
+                // 显式退回：不受 __action 条件线影响，始终退回指定节点 > 上一节点 > 发起节点
+                task.setStatus("REJECTED");
+                task.setOpinion(opinion);
+                task.setFinishedAt(LocalDateTime.now());
+                taskMapper.updateById(task);
+                writeLog(instance, node.getKey(), node.getName(), "RETURN", operatorId, null,
+                        opinion == null ? "退回" : opinion);
                 String target = targetNodeId != null && !targetNodeId.isBlank()
                         ? targetNodeId
                         : (instance.getPrevNode() != null && !instance.getPrevNode().equals("start")
                             ? instance.getPrevNode() : "start");
                 voidPendingOfNode(instance, task.getNodeKey());
-                Map<String, Object> data = currentData(instance);
-                advance(instance, def, model, data, target, 0);
-                notifyInitiator(instance, "你的流程单【" + instance.getTitle() + "】被驳回：" + (opinion == null ? "" : opinion));
+                advance(instance, def, model, currentData(instance), target, 0);
+                notifyInitiator(instance, "你的流程单【" + instance.getTitle() + "】被退回：" + (opinion == null ? "" : opinion));
                 return task;
             }
             case "TRANSFER" -> {
@@ -372,7 +475,9 @@ public class WorkflowEngine {
         ProcessDefinition def = requireDefinition(instance.getDefinitionId());
         ProcessModel model = parseModel(def);
         ProcessModel.NodeDef node = model.node(task.getNodeKey());
-        mergeFormData(instance, def, node, formData, operatorId, task);
+        Map<String, Object> saved = mergeFormData(instance, def, node, formData, operatorId, task);
+        // 附件关联同步（草稿也记，保存后详情页附件列表即可见）
+        syncNodeAttachments(instance, def, node == null ? null : node.getKey(), saved, operatorId);
         writeLog(instance, node.getKey(), node.getName(), "SAVE", operatorId, null, "保存草稿");
     }
 
@@ -566,10 +671,17 @@ public class WorkflowEngine {
                 node == null ? null : node.getFieldPerm(), data, rel);
     }
 
-    /** 写入路径：仅接受有权编辑字段 */
+    /** 写入路径：仅接受有权编辑字段（默认不强制必填，保护草稿等既有调用方） */
     Map<String, Object> mergeFormData(ProcessInstance instance, ProcessDefinition def,
                                       ProcessModel.NodeDef node, Map<String, Object> incoming,
                                       String operatorId, Task task) {
+        return mergeFormData(instance, def, node, incoming, operatorId, task, false);
+    }
+
+    /** 写入路径：先 filterForEdit（权限红线），再合并候选值，可选执行必填复核，通过后才落库 */
+    Map<String, Object> mergeFormData(ProcessInstance instance, ProcessDefinition def,
+                                      ProcessModel.NodeDef node, Map<String, Object> incoming,
+                                      String operatorId, Task task, boolean enforceRequired) {
         FormData fd = task == null || task.getFormDataId() == null
                 ? (instance.getFormDataId() == null ? null
                     : formDataMapper.selectById(instance.getFormDataId()))
@@ -581,11 +693,21 @@ public class WorkflowEngine {
         Set<String> dropped = new LinkedHashSet<>();
         Map<String, Object> allowed = FieldPermissionEvaluator.filterForEdit(
                 node == null ? null : node.getFieldPerm(), incoming, rel, dropped);
+        // 必填看「合并后」的值，兼容分节点补填
         current.putAll(allowed);
 
+        Long formId = formIdOf(instance, def);
+        if (enforceRequired) {
+            Map<String, Object> schema = schemaFor(def, node, formId);
+            if (!schema.isEmpty()) {
+                FormRuleEvaluator.verifyRequired(schema, current,
+                        visibleKeysOf(node, schema, rel), editableKeysOf(node, schema, rel));
+            }
+        }
+
         if (fd == null) {
-            fd = saveFormData(def.getFormId(), instance.getId(), task == null ? null : task.getId(),
-                    def.getFormId(), current, operatorId);
+            fd = saveFormData(formId, instance.getId(), task == null ? null : task.getId(),
+                    formId, current, operatorId);
             if (task != null && task.getFormDataId() == null) {
                 task.setFormDataId(fd.getId());
                 taskMapper.updateById(task);
@@ -601,6 +723,157 @@ public class WorkflowEngine {
             formDataMapper.updateById(fd);
         }
         return current;
+    }
+
+    // ════════════════ 流程附件关联（表单 ATTACHMENT 字段 → wf_process_attachment） ════════════════
+
+    /**
+     * 提交/同意/保存表单数据后，把本次表单里 ATTACHMENT 字段引用的文件写入 wf_process_attachment。
+     *
+     * 驳回重传语义：写入前先删除 (instanceId, nodeKey, fieldKey) 下的旧关联记录，
+     * 因此「删掉旧附件再重新上传」「在旧基础上追加新附件」两种诉求都成立
+     * （追加 = 数组里多几个 fileId）。wf_file 本身不删，可能被其它引用使用。
+     *
+     * @param instance    流程实例
+     * @param def         流程定义（取实例快照表单 id）
+     * @param nodeKey     提交节点 key
+     * @param formData    已合并落库的表单数据
+     * @param operatorId  操作人（上传人）
+     */
+    void syncNodeAttachments(ProcessInstance instance, ProcessDefinition def, String nodeKey,
+                             Map<String, Object> formData, String operatorId) {
+        if (instance == null || formData == null || formData.isEmpty()) return;
+        if (nodeKey == null) nodeKey = "";
+        Long formId = formIdOf(instance, def);
+        FormDefinition form = formId == null ? null : formMapper.selectById(formId);
+        if (form == null || form.getSchemaJson() == null) return;
+        String instanceId = instance.getId();
+        Map<String, Object> schema = FormRuleEvaluator.parseSchema(form.getSchemaJson());
+        for (Map<String, Object> field : FormRuleEvaluator.fieldsOf(schema)) {
+            if (!"ATTACHMENT".equals(FormRuleEvaluator.fieldType(field))) continue;
+            String fieldKey = field.get("key") == null ? null : String.valueOf(field.get("key"));
+            if (fieldKey == null || fieldKey.isBlank()) continue;
+            if (!formData.containsKey(fieldKey)) continue;   // 本次提交未涉及该字段
+
+            List<Long> fileIds = parseFileIds(formData.get(fieldKey));
+            // 1) 清掉该 (实例, 节点, 字段) 下的旧关联 —— 驳回后重新提交即整体替换
+            attachmentMapper.delete(new LambdaQueryWrapper<ProcessAttachment>()
+                    .eq(ProcessAttachment::getInstanceId, instanceId)
+                    .eq(ProcessAttachment::getNodeKey, nodeKey)
+                    .eq(ProcessAttachment::getFieldKey, fieldKey));
+            // 2) 写入本次提交的附件
+            for (Long fileId : fileIds) {
+                ProcessAttachment a = new ProcessAttachment();
+                a.setInstanceId(instanceId);
+                a.setNodeKey(nodeKey);
+                a.setFieldKey(fieldKey);
+                a.setFileId(fileId);
+                a.setUploaderId(operatorId);
+                a.setUploadedAt(LocalDateTime.now());
+                attachmentMapper.insert(a);
+            }
+        }
+    }
+
+    /**
+     * 表单值 → 文件 id 列表（健壮解析）：
+     * 兼容 [12, 15] / ["12","15"] / "12,15" / "12" / 12 / [{fileId:12}] / {fileId:12}。
+     * 无法解析为数字的项直接忽略（不阻断提交）。
+     */
+    List<Long> parseFileIds(Object raw) {
+        List<Long> result = new ArrayList<>();
+        if (raw == null) return result;
+        if (raw instanceof Collection<?> coll) {
+            for (Object item : coll) addFileId(result, item);
+        } else {
+            addFileId(result, raw);
+        }
+        return result;
+    }
+
+    /** 单项解析：数字/数字字符串/逗号串/含 fileId（或 id）字段的 Map */
+    private void addFileId(List<Long> sink, Object item) {
+        if (item == null) return;
+        if (item instanceof Collection<?> coll) {
+            coll.forEach(o -> addFileId(sink, o));
+            return;
+        }
+        if (item instanceof Map<?, ?> map) {
+            Object fid = map.containsKey("fileId") ? map.get("fileId") : map.get("id");
+            if (fid instanceof Number n) sink.add(n.longValue());
+            else if (fid != null) addFileId(sink, String.valueOf(fid));
+            return;
+        }
+        if (item instanceof Number n) {
+            sink.add(n.longValue());
+            return;
+        }
+        String s = String.valueOf(item).trim();
+        if (s.isEmpty()) return;
+        if (s.contains(",")) {
+            for (String part : s.split(",")) addFileId(sink, part);
+            return;
+        }
+        try {
+            sink.add(Long.valueOf(s));
+        } catch (NumberFormatException ignored) {
+            // 非法项忽略（保持提交不失败）
+        }
+    }
+
+    // ── V1.2 必填复核的 schema 与键集（全部通过调用既有 evaluator 获得，evaluator 零改动） ──
+    /** 节点绑定表单优先（与 TaskDetail 渲染一致），否则用流程主表单 */
+    private Map<String, Object> schemaFor(ProcessDefinition def, ProcessModel.NodeDef node, Long formId) {
+        if (node != null && node.getFormKey() != null && !node.getFormKey().isBlank()) {
+            FormDefinition bound = formMapper.selectOne(new LambdaQueryWrapper<FormDefinition>()
+                    .eq(FormDefinition::getFormKey, node.getFormKey())
+                    .orderByDesc(FormDefinition::getVersion)
+                    .last("LIMIT 1"));
+            if (bound != null && bound.getSchemaJson() != null) {
+                return FormRuleEvaluator.parseSchema(bound.getSchemaJson());
+            }
+        }
+        if (formId != null) {
+            FormDefinition form = formMapper.selectById(formId);
+            if (form != null && form.getSchemaJson() != null) {
+                return FormRuleEvaluator.parseSchema(form.getSchemaJson());
+            }
+        }
+        return Map.of();
+    }
+
+    /** 实例发起时快照的表单版本优先；历史实例无快照时回退到流程定义当前绑定 */
+    Long formIdOf(ProcessInstance instance, ProcessDefinition def) {
+        if (instance != null && instance.getFormId() != null) return instance.getFormId();
+        return def == null ? null : def.getFormId();
+    }
+
+    /** 值无关的 key 种子：evaluator 只按 key 迭代 */
+    private Map<String, Object> seedOf(Map<String, Object> schema) {
+        Map<String, Object> seed = new LinkedHashMap<>();
+        for (String key : FormRuleEvaluator.fieldKeys(schema)) seed.put(key, null);
+        return seed;
+    }
+
+    private Set<String> visibleKeysOf(ProcessModel.NodeDef node, Map<String, Object> schema, UserRelation rel) {
+        Map<String, FieldPermDef> perms = node == null ? null : node.getFieldPerm();
+        return FieldPermissionEvaluator.filterForView(perms, seedOf(schema), rel).keySet();
+    }
+
+    private Set<String> editableKeysOf(ProcessModel.NodeDef node, Map<String, Object> schema, UserRelation rel) {
+        Map<String, FieldPermDef> perms = node == null ? null : node.getFieldPerm();
+        return FieldPermissionEvaluator.filterForEdit(perms, seedOf(schema), rel, null).keySet();
+    }
+
+    /** 发起节点必填复核：无表单或旧 schema 时直接放行 */
+    private void enforceRequiredOnStart(ProcessInstance instance, ProcessDefinition def,
+                                        ProcessModel.NodeDef node, Map<String, Object> formData,
+                                        String operatorId) {
+        Map<String, Object> schema = schemaFor(def, node, formIdOf(instance, def));
+        if (schema.isEmpty()) return;
+        UserRelation rel = relationOf(instance, operatorId);
+        FormRuleEvaluator.verifyRequired(schema, formData == null ? Map.of() : formData,
+                visibleKeysOf(node, schema, rel), editableKeysOf(node, schema, rel));
     }
 
     Map<String, Object> currentData(ProcessInstance instance) {
@@ -655,72 +928,194 @@ public class WorkflowEngine {
         }
     }
 
-    /** 发布校验：连通性/节点配置完整/表达式可解析/按钮合法（FR-WF-02） */
+    /** 发布校验：连通性/节点配置完整/表达式可解析/按钮合法 + 唯一性/环/孤立/网关条件/重复连线（FR-WF-02） */
     public List<Map<String, Object>> validateDefinition(ProcessModel model) {
         List<Map<String, Object>> issues = new ArrayList<>();
         if (model.getNodes() == null || model.getNodes().isEmpty()) {
             issues.add(Map.of("level", "ERROR", "item", "定义无节点"));
             return issues;
         }
+        List<ProcessModel.NodeDef> nodes = model.getNodes();
+        List<ProcessModel.FlowDef> flows = model.getFlows() == null ? List.of() : model.getFlows();
+
+        Map<String, ProcessModel.NodeDef> nodeByKey = new LinkedHashMap<>();
         Set<String> keys = new LinkedHashSet<>();
-        model.getNodes().forEach(n -> keys.add(n.getKey()));
-        if (model.getNodes().stream().noneMatch(n -> "START".equals(n.getType()))) {
-            issues.add(Map.of("level", "ERROR", "item", "缺少开始节点"));
-        }
-        if (model.getNodes().stream().noneMatch(n -> "END".equals(n.getType()))) {
-            issues.add(Map.of("level", "ERROR", "item", "缺少结束节点"));
-        }
-        // 连通性 BFS
-        if (model.getFlows() != null && model.getNodes() != null) {
-            String start = model.getNodes().get(0).getKey();
-            Set<String> reached = new LinkedHashSet<>(Set.of(start));
-            Deque<String> queue = new ArrayDeque<>(List.of(start));
-            while (!queue.isEmpty()) {
-                String cur = queue.poll();
-                for (ProcessModel.FlowDef f : model.flowsFrom(cur)) {
-                    if (reached.add(f.getTo())) queue.add(f.getTo());
-                }
+        nodes.forEach(n -> {
+            if (n.getKey() != null) {
+                keys.add(n.getKey());
+                nodeByKey.putIfAbsent(n.getKey(), n);
             }
-            for (ProcessModel.NodeDef n : model.getNodes()) {
-                if (!"END".equals(n.getType()) && !reached.contains(n.getKey())) {
-                    issues.add(Map.of("level", "ERROR", "item", "节点【" + n.getName() + "】不可达（未连线）"));
-                }
+        });
+
+        long startCount = nodes.stream().filter(n -> "START".equals(n.getType())).count();
+        long endCount = nodes.stream().filter(n -> "END".equals(n.getType())).count();
+        if (startCount == 0) issues.add(error("缺少开始节点"));
+        if (startCount > 1) issues.add(error("存在多个开始节点"));
+        if (endCount == 0) issues.add(error("缺少结束节点"));
+        if (endCount > 1) issues.add(error("存在多个结束节点"));
+
+        // 出边/入边统计 + 重复连线检测
+        Map<String, List<ProcessModel.FlowDef>> outEdges = new LinkedHashMap<>();
+        Set<String> seenPairs = new HashSet<>();
+        for (ProcessModel.FlowDef f : flows) {
+            String from = f.getFrom();
+            String to = f.getTo();
+            if (from == null || to == null) continue;
+            String pair = from + "\u0001" + to;
+            if (!seenPairs.add(pair)) {
+                issues.add(error("连线 " + from + "→" + to + " 重复"));
             }
-            model.getFlows().forEach(f -> {
-                if (!keys.contains(f.getFrom()) || !keys.contains(f.getTo())) {
-                    issues.add(Map.of("level", "ERROR", "item",
-                            "连线 " + f.getFrom() + "→" + f.getTo() + " 引用了不存在的节点"));
-                }
-                if (f.getCondition() != null) {
-                    try {
-                        ConditionEvaluator.validate(f.getCondition());
-                    } catch (Exception e) {
-                        issues.add(Map.of("level", "ERROR", "item",
-                                "连线条件不可解析: " + f.getCondition()));
+            if (keys.contains(from)) {
+                outEdges.computeIfAbsent(from, k -> new ArrayList<>()).add(f);
+            }
+        }
+
+        // 连通性 BFS（从真实的 START 节点出发，避免 START 非首节点时误报不可达）
+        if (!flows.isEmpty()) {
+            String startKey = nodes.stream()
+                    .filter(n -> "START".equals(n.getType()))
+                    .map(ProcessModel.NodeDef::getKey)
+                    .filter(keys::contains)
+                    .findFirst()
+                    .orElse(nodes.get(0).getKey());
+            if (startKey != null && keys.contains(startKey)) {
+                Set<String> reached = new LinkedHashSet<>(Set.of(startKey));
+                Deque<String> queue = new ArrayDeque<>(List.of(startKey));
+                while (!queue.isEmpty()) {
+                    String cur = queue.poll();
+                    for (ProcessModel.FlowDef f : outEdges.getOrDefault(cur, List.of())) {
+                        if (keys.contains(f.getTo()) && reached.add(f.getTo())) queue.add(f.getTo());
                     }
                 }
-            });
+                for (ProcessModel.NodeDef n : nodes) {
+                    if (!"END".equals(n.getType()) && !reached.contains(n.getKey())) {
+                        issues.add(error("节点【" + n.getName() + "】不可达（未连线）"));
+                    }
+                }
+            }
         } else {
-            issues.add(Map.of("level", "ERROR", "item", "定义无连线"));
+            issues.add(error("定义无连线"));
         }
-        for (ProcessModel.NodeDef n : model.getNodes()) {
-            if (("APPROVAL".equals(n.getType()) || "HANDLE".equals(n.getType()))) {
+
+        // 连线引用存在性 + 条件表达式可解析
+        for (ProcessModel.FlowDef f : flows) {
+            if (!keys.contains(f.getFrom()) || !keys.contains(f.getTo())) {
+                issues.add(error("连线 " + f.getFrom() + "→" + f.getTo() + " 引用了不存在的节点"));
+            }
+            if (f.getCondition() != null && !f.getCondition().trim().isEmpty()) {
+                try {
+                    ConditionEvaluator.validate(f.getCondition());
+                } catch (Exception e) {
+                    issues.add(error("连线条件不可解析: " + f.getCondition()));
+                }
+            }
+        }
+
+        // 有向环检测（DFS 三色标记，输出一条完整环路径）
+        // 忽略 condition 含 __action 的边：审批"通过/驳回"分支运行时互斥（__action 只取一个值），
+        // 这类成对的双向分支不会同时构成真实死循环，不应被误报为环路。
+        Map<String, List<ProcessModel.FlowDef>> cycleEdges = new LinkedHashMap<>();
+        for (Map.Entry<String, List<ProcessModel.FlowDef>> entry : outEdges.entrySet()) {
+            List<ProcessModel.FlowDef> kept = entry.getValue().stream()
+                    .filter(f -> f.getCondition() == null || !f.getCondition().contains("__action"))
+                    .toList();
+            if (!kept.isEmpty()) cycleEdges.put(entry.getKey(), kept);
+        }
+        List<String> cyclePath = findCycle(keys, cycleEdges);
+        if (cyclePath != null) {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < cyclePath.size(); i++) {
+                if (i > 0) sb.append("→");
+                sb.append(displayName(nodeByKey, cyclePath.get(i)));
+            }
+            issues.add(error("流程存在环路：" + sb));
+        }
+
+        for (ProcessModel.NodeDef n : nodes) {
+            String name = n.getName();
+            // 排他网关多条出边条件完整性
+            if ("EXCLUSIVE_GATEWAY".equals(n.getType())) {
+                List<ProcessModel.FlowDef> outs = outEdges.getOrDefault(n.getKey(), List.of());
+                if (outs.size() > 1) {
+                    long conditional = outs.stream()
+                            .filter(f -> f.getCondition() != null && !f.getCondition().trim().isEmpty())
+                            .count();
+                    if (conditional == 0) {
+                        issues.add(warn("排他网关【" + name + "】的多条出边均未设置条件"));
+                    } else if (conditional < outs.size()) {
+                        issues.add(warn("排他网关【" + name + "】存在无条件出边，运行时会作为兜底分支"));
+                    }
+                }
+            }
+            if ("APPROVAL".equals(n.getType()) || "HANDLE".equals(n.getType())) {
                 if (n.getAssignee() == null || n.getAssignee().getType() == null) {
-                    issues.add(Map.of("level", "ERROR", "item", "节点【" + n.getName() + "】未配置处理人"));
+                    issues.add(error("节点【" + name + "】未配置处理人"));
                 } else if ("CONDITION".equals(n.getAssignee().getType()) && n.getAssignee().getThen() == null) {
-                    issues.add(Map.of("level", "ERROR", "item", "节点【" + n.getName() + "】条件处理人缺少 then 定义"));
+                    issues.add(error("节点【" + name + "】条件处理人缺少 then 定义"));
                 }
             }
             if (n.getButtons() != null) {
                 n.getButtons().forEach(b -> {
                     if (!ALLOWED_BUTTONS.contains(b)) {
-                        issues.add(Map.of("level", "ERROR", "item",
-                                "节点【" + n.getName() + "】按钮不合法: " + b));
+                        issues.add(error("节点【" + n.getName() + "】按钮不合法: " + b));
                     }
                 });
             }
         }
         return issues;
+    }
+
+    private Map<String, Object> error(String item) {
+        return Map.of("level", "ERROR", "item", item);
+    }
+
+    private Map<String, Object> warn(String item) {
+        return Map.of("level", "WARN", "item", item);
+    }
+
+    private String displayName(Map<String, ProcessModel.NodeDef> nodeByKey, String key) {
+        ProcessModel.NodeDef n = nodeByKey.get(key);
+        if (n == null || n.getName() == null || n.getName().trim().isEmpty()) return key;
+        return n.getName();
+    }
+
+    /** DFS 查找一条有向环路径，首尾节点相同；无环返回 null */
+    private List<String> findCycle(Set<String> keys, Map<String, List<ProcessModel.FlowDef>> outEdges) {
+        Map<String, Integer> color = new HashMap<>();
+        Deque<String> stack = new ArrayDeque<>();
+        for (String key : keys) {
+            if (color.getOrDefault(key, 0) == 0) {
+                List<String> found = visitForCycle(key, keys, outEdges, color, stack);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private List<String> visitForCycle(String key, Set<String> keys,
+                                       Map<String, List<ProcessModel.FlowDef>> outEdges,
+                                       Map<String, Integer> color, Deque<String> stack) {
+        color.put(key, 1);
+        stack.addLast(key);
+        for (ProcessModel.FlowDef f : outEdges.getOrDefault(key, List.of())) {
+            String to = f.getTo();
+            if (!keys.contains(to)) continue;
+            int state = color.getOrDefault(to, 0);
+            if (state == 1) {
+                List<String> path = new ArrayList<>(stack);
+                int idx = path.indexOf(to);
+                List<String> cycle = idx >= 0 ? new ArrayList<>(path.subList(idx, path.size())) : path;
+                cycle.add(to);
+                return cycle;
+            }
+            if (state == 0) {
+                List<String> found = visitForCycle(to, keys, outEdges, color, stack);
+                if (found != null) return found;
+            }
+        }
+        stack.removeLast();
+        color.put(key, 2);
+        return null;
     }
 
     // ════════════════ 内部工具 ════════════════

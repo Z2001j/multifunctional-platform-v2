@@ -1,0 +1,109 @@
+/**
+ * Element Plus 主题变量映射
+ *
+ * ⚠️ 必须在 element-plus/dist/index.css 之后引入（见 main.ts），
+ *    否则 EP 内部变量优先级更高，主题覆盖会静默失效（不报错但不生效）。
+ *
+ * ⚠️ 本文件禁止使用 !important 与 :deep()：
+ *    - !important 会污染组件内部覆盖，导致后续无法局部调整；
+ *    - :deep() 仅用于 scoped 组件内（MainLayout 的侧栏菜单定制保留在原处）。
+ */
+
+:root {
+  /* 主色梯度 */
+  --el-color-primary:         var(--mfp-color-primary);
+  --el-color-primary-light-3: var(--mfp-color-primary-400);
+  --el-color-primary-light-5: var(--mfp-color-primary-300);
+  --el-color-primary-light-7: var(--mfp-color-primary-200);
+  --el-color-primary-light-8: var(--mfp-color-primary-100);
+  --el-color-primary-light-9: var(--mfp-color-primary-50);
+  --el-color-primary-dark-2:  var(--mfp-color-primary-600);
+
+  /* 状态色 */
+  --el-color-success: var(--mfp-color-success);
+  --el-color-warning: var(--mfp-color-warning);
+  --el-color-danger:  var(--mfp-color-danger);
+  --el-color-error:   var(--mfp-color-danger);
+  --el-color-info:    var(--mfp-color-info);
+
+  /* 文字 */
+  --el-text-color-primary:     var(--mfp-color-text-primary);
+  --el-text-color-regular:     var(--mfp-color-text-secondary);
+  --el-text-color-secondary:   var(--mfp-color-text-tertiary);
+  --el-text-color-placeholder: var(--mfp-color-text-tertiary);
+  --el-text-color-disabled:    var(--mfp-color-text-disabled);
+
+  /* 边框 / 圆角 */
+  --el-border-color:       var(--mfp-color-border);
+  --el-border-color-light: var(--mfp-color-border-light);
+  --el-border-color-lighter: var(--mfp-color-border-light);
+  --el-border-radius-base: var(--mfp-radius-md);
+  --el-border-radius-small: var(--mfp-radius-sm);
+
+  /* 背景 */
+  --el-bg-color-page:    var(--mfp-color-bg-page);
+  --el-bg-color:         var(--mfp-color-bg-card);
+  --el-bg-color-overlay: var(--mfp-color-bg-card);
+  --el-mask-color:       var(--mfp-color-overlay);
+
+  /* 填充色：表格斑马纹、hover、输入框、弹层等，暗色主题靠这些跟随 */
+  --el-fill-color:             var(--mfp-color-bg-muted);
+  --el-fill-color-light:       var(--mfp-color-bg-hover);
+  --el-fill-color-lighter:     var(--mfp-color-bg-muted);
+  --el-fill-color-extra-light: var(--mfp-color-bg-muted);
+  --el-fill-color-blank:       var(--mfp-color-bg-card);
+  --el-fill-color-dark:        var(--mfp-color-border);
+  --el-fill-color-darker:      var(--mfp-color-border-strong);
+
+  /* 边框交互态 */
+  --el-border-color-hover: var(--mfp-color-border-strong);
+
+  /* 字体 / 阴影 */
+  --el-font-size-base:  var(--mfp-font-size-base);
+  --el-font-family:     var(--mfp-font-family);
+  --el-box-shadow-light: var(--mfp-shadow-sm);
+}
+
+/* ---------- EP 组件级对齐（全局作用域，无 !important）---------- */
+.el-button--primary:hover,
+.el-button--primary:focus {
+  background-color: var(--mfp-color-primary-hover);
+  border-color: var(--mfp-color-primary-hover);
+}
+.el-button--primary:active {
+  background-color: var(--mfp-color-primary-active);
+  border-color: var(--mfp-color-primary-active);
+}
+
+.el-table th.el-table__cell {
+  background-color: var(--mfp-color-bg-hover);
+  color: var(--mfp-color-text-secondary);
+  font-weight: var(--mfp-font-weight-semibold);
+}
+.el-table td.el-table__cell {
+  border-bottom-color: var(--mfp-color-border-light);
+}
+
+.el-pagination {
+  gap: var(--mfp-space-2);
+}
+.el-pagination.is-background .el-pager li.is-active {
+  background-color: var(--mfp-color-primary);
+}
+
+.el-tag {
+  border-radius: var(--mfp-radius-sm);
+  font-size: var(--mfp-font-size-sm);
+}
+
+.el-card {
+  border: 1px solid var(--mfp-color-border);
+  border-radius: var(--mfp-radius-md);
+  padding: var(--mfp-space-4);
+}
+
+.el-drawer__header {
+  padding: var(--mfp-space-4);
+  font-size: var(--mfp-font-size-md);
+  color: var(--mfp-color-text-primary);
+}

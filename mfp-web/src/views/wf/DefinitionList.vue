@@ -1,10 +1,10 @@
 <template>
   <div class="page-card">
     <div class="toolbar">
-      <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <el-input v-model="query.name" placeholder="流程名称" style="width:160px" clearable />
-        <el-input v-model="query.procKey" placeholder="流程标识" style="width:160px" clearable />
-        <el-select v-model="query.status" placeholder="状态" style="width:110px" clearable>
+      <div  class="u-flex u-gap-10px u-flexwrap-wrap">
+        <el-input v-model="query.name" placeholder="流程名称"  class="u-w-160px" clearable />
+        <el-input v-model="query.procKey" placeholder="流程标识"  class="u-w-160px" clearable />
+        <el-select v-model="query.status" placeholder="状态"  class="u-w-110px" clearable>
           <el-option label="草稿" value="DRAFT" /><el-option label="已发布" value="PUBLISHED" /><el-option label="已下线" value="OFFLINE" />
         </el-select>
         <el-button type="primary" @click="load">查询</el-button>
@@ -12,7 +12,7 @@
       <el-button type="primary" @click="openCreate" v-if="can('wf:def:create')">＋ 新建流程定义</el-button>
     </div>
 
-    <el-table :data="rows" v-loading="loading" stripe>
+    <el-table empty-text="暂无数据" :data="rows" v-loading="loading" stripe>
       <el-table-column prop="name" label="名称" min-width="130" />
       <el-table-column label="标识" min-width="130"><template #default="{ row }"><span class="mono">{{ row.procKey }}</span></template></el-table-column>
       <el-table-column label="业务分类" width="100">
@@ -25,7 +25,17 @@
             {{ { DRAFT: '草稿', PUBLISHED: '已发布', OFFLINE: '已下线' }[row.status] }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="publishedAt" label="发布时间" width="160" />
+      <el-table-column label="表单" min-width="180">
+        <template #default="{ row }">
+          <template v-if="formOf(row)">
+            <span>{{ formOf(row).name }} v{{ formOf(row).version }}</span>
+            <el-tag v-if="hasNewerForm(row)" size="small" type="warning" class="u-ml-1">可升级</el-tag>
+          </template>
+          <span v-else class="muted">未绑定</span>
+          <el-button v-if="can('wf:form:manage')" text type="primary" size="small" class="u-ml-1" @click="openFormBind(row)">绑定</el-button>
+        </template>
+      </el-table-column>
+      <el-table-column prop="publishedAt" label="发布时间" width="160" :formatter="dateTimeFormatter" />
       <el-table-column label="操作" width="300" fixed="right">
         <template #default="{ row }">
           <el-button text type="primary" size="small" @click="$router.push(`/wf/designer/${row.id}`)">设计</el-button>
@@ -33,12 +43,12 @@
           <el-button text type="success" size="small" v-if="row.status === 'DRAFT' && can('wf:def:publish')" @click="doPublish(row)">发布</el-button>
           <el-button text type="danger" size="small" v-if="row.status === 'PUBLISHED' && can('wf:def:offline')" @click="doOffline(row)">下线</el-button>
           <el-button text size="small" @click="showVersions(row)">版本</el-button>
-          <el-button text size="small" @click="openBindings(row)">绑定</el-button>
+          <el-button text size="small" @click="openBindings(row)">字段映射</el-button>
           <el-button text size="small" @click="doCopy(row)" v-if="can('wf:def:create')">复制</el-button>
         </template>
       </el-table-column>
     </el-table>
-    <el-pagination background layout="total, prev, pager, next" style="justify-content:flex-end;margin-top:12px"
+    <el-pagination background layout="total, prev, pager, next"  class="u-justify-end u-mt-3"
                    :total="total" :page-size="query.pageSize" v-model:current-page="query.pageNum" @current-change="load" />
 
     <!-- 新建 -->
@@ -47,7 +57,7 @@
         <el-form-item label="名称" required><el-input v-model="createForm.name" /></el-form-item>
         <el-form-item label="标识" required><el-input v-model="createForm.procKey" placeholder="如 purchase_apply" /></el-form-item>
         <el-form-item label="业务分类">
-          <el-select v-model="createForm.bizType" style="width:100%">
+          <el-select v-model="createForm.bizType"  class="u-w-full">
             <el-option label="MANUAL 手动" value="MANUAL" /><el-option label="PURCHASE 采购" value="PURCHASE" />
             <el-option label="ADMIN 行政" value="ADMIN" /><el-option label="HR 人事" value="HR" />
           </el-select>
@@ -61,7 +71,7 @@
 
     <!-- 发布确认（校验清单） -->
     <el-dialog v-model="publishDialog" title="发布前校验" width="600">
-      <el-table :data="issues" size="small">
+      <el-table empty-text="暂无数据" :data="issues" size="small">
         <el-table-column label="校验项"><template #default="{ row }">{{ row.item }}</template></el-table-column>
         <el-table-column label="结果" width="80">
           <template #default="{ row }"><el-tag size="small" :type="row.level === 'ERROR' ? 'danger' : 'success'">{{ row.level === 'ERROR' ? '未通过' : '通过' }}</el-tag></template>
@@ -75,13 +85,13 @@
 
     <!-- 版本历史 -->
     <el-dialog v-model="versionDialog" title="版本历史" width="640">
-      <el-table :data="versions" size="small">
+      <el-table empty-text="暂无数据" :data="versions" size="small">
         <el-table-column label="版本" width="70"><template #default="{ row }">v{{ row.version }}</template></el-table-column>
         <el-table-column label="状态" width="90">
           <template #default="{ row }"><el-tag size="small">{{ row.status }}</el-tag></template>
         </el-table-column>
         <el-table-column prop="publisherId" label="发布人" width="130" />
-        <el-table-column prop="publishedAt" label="发布时间" width="160" />
+        <el-table-column prop="publishedAt" label="发布时间" width="160" :formatter="dateTimeFormatter" />
         <el-table-column label="操作" width="130">
           <template #default="{ row }">
             <el-button text type="primary" size="small" @click="$router.push(`/wf/designer/${row.id}`)">查看</el-button>
@@ -92,7 +102,7 @@
 
     <!-- 元数据绑定 -->
     <el-dialog v-model="bindDialog" title="元数据绑定（表单字段 ↔ 业务表字段）" width="720" destroy-on-close>
-      <el-table :data="bindings" size="small">
+      <el-table empty-text="暂无数据" :data="bindings" size="small">
         <el-table-column label="表单字段">
           <template #default="{ row }"><el-input v-model="row.fieldKey" placeholder="fieldKey" /></template>
         </el-table-column>
@@ -110,29 +120,57 @@
           </template>
         </el-table-column>
         <el-table-column label="" width="60">
-          <template #default="{ row, $index }"><el-button text type="danger" @click="bindings.splice($index, 1)">✕</el-button></template>
+          <template #default="{ row, $index }"><el-button text type="danger" @click="bindings.splice($index, 1)"><AppIcon name="Close" /></el-button></template>
         </el-table-column>
       </el-table>
-      <el-button size="small" style="margin-top:8px" @click="bindings.push({ fieldKey: '', bizTable: '', bizColumn: '', syncMode: 'ON_APPROVE' })">＋ 添加绑定</el-button>
-      <el-alert type="info" :closable="false" style="margin-top:8px"
+      <el-button size="small"  class="u-mt-2" @click="bindings.push({ fieldKey: '', bizTable: '', bizColumn: '', syncMode: 'ON_APPROVE' })">＋ 添加绑定</el-button>
+      <el-alert type="info" :closable="false"  class="u-mt-2"
                 title="绑定随流程定义版本化；审批通过/节点处理时经 Kafka mfp-meta-sync 发布事件，由业务侧消费落库。" />
       <template #footer>
         <el-button @click="bindDialog = false">取消</el-button>
         <el-button type="primary" @click="saveBindings">保存绑定</el-button>
       </template>
     </el-dialog>
+
+    <!-- 绑定表单版本 -->
+    <el-dialog v-model="formBindDialog" title="绑定表单版本" width="560" destroy-on-close>
+      <el-form label-width="90px">
+        <el-form-item label="当前流程">{{ formBindTarget?.name }}（v{{ formBindTarget?.version }}）</el-form-item>
+        <el-form-item label="表单版本">
+          <el-select v-model="formBindValue" class="u-w-full" placeholder="请选择已发布的表单版本" filterable>
+            <el-option
+              v-for="f in publishedForms"
+              :key="f.id"
+              :label="`${f.name}（${f.formKey}）v${f.version}`"
+              :value="f.id"
+            />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <el-alert
+        type="info" :closable="false"
+        title="只能绑定已发布的表单版本；绑定为固定版本，表单发布新版本后可在此选择升级（在途实例仍使用发起时的表单版本）。"
+      />
+      <template #footer>
+        <el-button @click="formBindDialog = false">取消</el-button>
+        <el-button type="primary" :loading="formBindSaving" @click="doFormBind">保存绑定</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import AppIcon from '../../components/AppIcon.vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRouter } from 'vue-router'
 import {
+  formList, defBindForm,
   defPage, defCreate, defPublish, defOffline, defVersions, defCopy,
   defValidate, defBindings, defSaveBindings, defDetail
 } from '../../api'
 import { useAuthStore } from '../../stores/auth'
+import { dateTimeFormatter } from '../../utils/format'
 
 const authStore = useAuthStore()
 const can = (code: string) => authStore.hasPerm(code)
@@ -152,6 +190,49 @@ const versions = ref<any[]>([])
 const bindings = ref<any[]>([])
 const bindTarget = ref<any>(null)
 const publishTarget = ref<any>(null)
+
+// 表单绑定
+const forms = ref<any[]>([])
+const formBindDialog = ref(false)
+const formBindTarget = ref<any>(null)
+const formBindValue = ref<any>(null)
+const formBindSaving = ref(false)
+
+const formById = computed(() => {
+  const m = new Map<number, any>()
+  for (const f of forms.value) m.set(f.id, f)
+  return m
+})
+const publishedForms = computed(() =>
+  forms.value
+    .filter(f => f.status === 'PUBLISHED')
+    .sort((a, b) => a.formKey === b.formKey ? b.version - a.version : a.formKey.localeCompare(b.formKey))
+)
+const formOf = (row: any) => (row?.formId ? formById.value.get(row.formId) || null : null)
+/** 绑定表单是否存在更新的已发布版本 */
+const hasNewerForm = (row: any) => {
+  const f = formOf(row)
+  if (!f) return false
+  return publishedForms.value.some(p => p.formKey === f.formKey && p.version > f.version)
+}
+const loadForms = async () => {
+  try { forms.value = await formList() as any } catch { /* 表单列表加载失败不阻塞主列表 */ }
+}
+const openFormBind = (row: any) => {
+  formBindTarget.value = row
+  formBindValue.value = row.formId || null
+  formBindDialog.value = true
+}
+const doFormBind = async () => {
+  if (!formBindValue.value) return ElMessage.warning('请选择表单版本')
+  formBindSaving.value = true
+  try {
+    await defBindForm(formBindTarget.value.id, formBindValue.value)
+    ElMessage.success('表单绑定已保存')
+    formBindDialog.value = false
+    await load()
+  } finally { formBindSaving.value = false }
+}
 
 const load = async () => {
   loading.value = true
@@ -205,7 +286,8 @@ const showVersions = async (row: any) => {
 }
 const openFormDesigner = (row: any) => {
   const d: any = row.formId
-  router.push(d ? `/wf/form-designer/${d}` : '/wf/form-designer')
+  // 未绑定表单时，新建表单发布后回写绑定到当前流程定义
+  router.push(d ? `/wf/form-designer/${d}` : `/wf/form-designer?defId=${row.id}`)
 }
 const openBindings = async (row: any) => {
   bindTarget.value = row
@@ -218,5 +300,8 @@ const saveBindings = async () => {
   bindDialog.value = false
 }
 
-onMounted(load)
+onMounted(() => {
+  load()
+  loadForms()
+})
 </script>

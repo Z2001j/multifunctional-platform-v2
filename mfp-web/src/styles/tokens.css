@@ -1,0 +1,193 @@
+/**
+ * MFP 设计变量（Design Tokens）—— 全站唯一色值/尺寸真源
+ *
+ * 命名规则：--mfp-<类别>[-<变体>][-<强度>]
+ * 类别：color | space | radius | shadow | font | z | layout | motion | control
+ *
+ * 约束：本文件之外，任何 .vue 或 .css 不得出现硬编码十六进制色值。
+ *       业务代码一律使用语义别名（如 --mfp-color-primary）。
+ */
+
+:root {
+  /* ---------- 主色系 Primary（500 = 品牌蓝 #2563EB）---------- */
+  --mfp-color-primary-50:  #EFF6FF;
+  --mfp-color-primary-100: #DBEAFE;
+  --mfp-color-primary-200: #BFDBFE;
+  --mfp-color-primary-300: #93C5FD;
+  --mfp-color-primary-400: #60A5FA;
+  --mfp-color-primary-500: #2563EB;
+  --mfp-color-primary-600: #1D4ED8;
+  --mfp-color-primary-700: #1E40AF;
+  --mfp-color-primary-800: #1E3A8A;
+  --mfp-color-primary-900: #172554;
+  /* 语义别名：日常使用 */
+  --mfp-color-primary:         var(--mfp-color-primary-500);
+  --mfp-color-primary-hover:   var(--mfp-color-primary-400);
+  --mfp-color-primary-active:  var(--mfp-color-primary-600);
+  --mfp-color-primary-bg:      var(--mfp-color-primary-50);
+  --mfp-color-primary-border:  var(--mfp-color-primary-200);
+
+  /* ---------- 语义色 ---------- */
+  --mfp-color-success:        #16A34A;
+  --mfp-color-success-bg:     #F0FDF4;
+  --mfp-color-success-border: #BBF7D0;
+  --mfp-color-warning:        #D97706;
+  --mfp-color-warning-bg:     #FFFBEB;
+  --mfp-color-warning-border: #FDE68A;
+  --mfp-color-danger:         #DC2626;
+  --mfp-color-danger-bg:      #FEF2F2;
+  --mfp-color-danger-border:  #FECACA;
+  --mfp-color-info:           #6B7280;
+  --mfp-color-info-bg:        #F3F4F6;
+  --mfp-color-info-border:    #E5E7EB;
+
+  /* ---------- 中性色 / 文字 / 边框 / 背景 ---------- */
+  --mfp-color-text-primary:    #1F2937;
+  --mfp-color-text-secondary:  #6B7280;
+  --mfp-color-text-tertiary:   #9CA3AF;
+  --mfp-color-text-inverse:    #FFFFFF;
+  --mfp-color-text-disabled:   #CBD5E1;
+  --mfp-color-text-on-primary: #FFFFFF;
+  --mfp-color-border:          #E5E7EB;
+  --mfp-color-border-light:    #F3F4F6;
+  --mfp-color-border-strong:   #D1D5DB;
+  --mfp-color-bg-page:         #F5F7FA;
+  --mfp-color-bg-card:         #FFFFFF;
+  --mfp-color-bg-hover:        #F3F4F6;
+  --mfp-color-bg-muted:        #FAFBFC;
+  --mfp-color-overlay:         rgba(15, 23, 42, 0.45);
+
+  /* ---------- 侧栏：默认白底黑字 ---------- */
+  --mfp-color-sidebar-bg:          var(--mfp-color-bg-card);
+  --mfp-color-sidebar-text:        var(--mfp-color-text-primary);
+  --mfp-color-sidebar-text-active: var(--mfp-color-primary);
+  --mfp-color-sidebar-hover-bg:    var(--mfp-color-bg-hover);
+  --mfp-color-sidebar-active-bg:   var(--mfp-color-primary-bg);
+  --mfp-color-sidebar-divider:     var(--mfp-color-border);
+
+  /* ---------- 补充色板（流程设计器画布等）---------- */
+  --mfp-color-slate-400:             #94A3B8;
+  --mfp-color-canvas-node-bg:        #FEFCE8;
+  --mfp-color-canvas-node-border:    #EAB308;
+
+  /* ---------- 间距（4px 基准）---------- */
+  --mfp-space-0:  0;
+  --mfp-space-1:  4px;
+  --mfp-space-2:  8px;
+  --mfp-space-3:  12px;
+  --mfp-space-4:  16px;
+  --mfp-space-5:  20px;
+  --mfp-space-6:  24px;
+  --mfp-space-8:  32px;
+  --mfp-space-10: 40px;
+  --mfp-space-12: 48px;
+
+  /* ---------- 圆角 ---------- */
+  --mfp-radius-sm:   4px;
+  --mfp-radius-md:   6px;
+  --mfp-radius-lg:   8px;
+  --mfp-radius-xl:   12px;
+  --mfp-radius-full: 9999px;
+
+  /* ---------- 阴影 ---------- */
+  --mfp-shadow-sm:    0 1px 3px rgba(15, 23, 42, .08);
+  --mfp-shadow-md:    0 4px 12px rgba(15, 23, 42, .10);
+  --mfp-shadow-lg:    0 10px 30px rgba(15, 23, 42, .15);
+  --mfp-shadow-focus: 0 0 0 3px rgba(37, 99, 235, .18);
+
+  /* ---------- 字号 / 行高 / 字重 ---------- */
+  --mfp-font-size-xs:      11px;
+  --mfp-font-size-sm:      12px;
+  --mfp-font-size-sm-plus: 12.5px;
+  --mfp-font-size-base:    14px;
+  --mfp-font-size-md:      16px;
+  --mfp-font-size-lg:      18px;
+  --mfp-font-size-xl:      20px;
+  --mfp-font-size-2xl:     24px;
+  --mfp-font-size-3xl:     26px;
+  --mfp-font-weight-normal:   400;
+  --mfp-font-weight-medium:   500;
+  --mfp-font-weight-semibold: 600;
+  --mfp-font-weight-bold:     700;
+  --mfp-line-height-tight:   1.2;
+  --mfp-line-height-base:    1.5;
+  --mfp-line-height-relaxed: 1.9;
+  --mfp-font-family:        -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --mfp-font-family-mono:   Consolas, Menlo, monospace;
+
+  /* ---------- z-index 层级 ---------- */
+  --mfp-z-base:             0;
+  --mfp-z-sticky:           10;
+  --mfp-z-sidebar:          40;
+  --mfp-z-topbar:           50;
+  --mfp-z-designer-overlay: 300;
+  --mfp-z-drawer:           1000;
+  --mfp-z-modal:            2000;
+  --mfp-z-message:          3000;
+
+  /* ---------- 布局 ---------- */
+  --mfp-layout-sidebar-width:   220px;
+  --mfp-layout-sidebar-collapsed: 64px;
+  --mfp-layout-topbar-height:   56px;
+  --mfp-layout-logo-height:     56px;
+  --mfp-layout-page-max:        1600px;
+
+  /* ---------- 过渡 ---------- */
+  --mfp-motion-fast:    120ms;
+  --mfp-motion-base:    200ms;
+  --mfp-motion-easing:  cubic-bezier(.4, 0, .2, 1);
+
+  /* ---------- 控件尺寸 ---------- */
+  --mfp-control-h-sm:  28px;
+  --mfp-control-h-md:  32px;
+  --mfp-control-h-lg:  40px;
+  --mfp-control-w-xs:  120px;
+  --mfp-control-w-sm:  180px;
+  --mfp-control-w-md:  220px;
+}
+
+/**
+ * 暗色主题：只覆盖颜色相关变量，尺寸/间距/层级等沿用默认值。
+ * 通过 <html data-theme="dark"> 激活（见 stores/theme.ts）。
+ */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* 主色梯度：压暗浅色档位，避免作背景时在暗底上刺眼；主色本身保持品牌蓝 */
+  --mfp-color-primary-50:  #172554;
+  --mfp-color-primary-100: #1E3A8A;
+  --mfp-color-primary-200: #1E40AF;
+
+  /* 状态色：主体色不变，仅把浅背景/边框换成暗色版本 */
+  --mfp-color-success-bg:     #14331F;
+  --mfp-color-success-border: #1F5B34;
+  --mfp-color-warning-bg:     #3A2A0B;
+  --mfp-color-warning-border: #6B4A12;
+  --mfp-color-danger-bg:      #3B1717;
+  --mfp-color-danger-border:  #7F1D1D;
+  --mfp-color-info-bg:        #1F2937;
+  --mfp-color-info-border:    #374151;
+
+  /* 文字 / 边框 / 背景 */
+  --mfp-color-text-primary:    #E5E7EB;
+  --mfp-color-text-secondary:  #9CA3AF;
+  --mfp-color-text-tertiary:   #6B7280;
+  --mfp-color-text-disabled:   #4B5563;
+  --mfp-color-border:          #374151;
+  --mfp-color-border-light:    #1F2937;
+  --mfp-color-border-strong:   #4B5563;
+  --mfp-color-bg-page:         #111827;
+  --mfp-color-bg-card:         #1F2937;
+  --mfp-color-bg-hover:        #374151;
+  --mfp-color-bg-muted:        #273244;
+  --mfp-color-overlay:         rgba(0, 0, 0, .65);
+
+  /* 侧栏：暗色主题下回到深色底、浅色字 */
+  --mfp-color-sidebar-text:        var(--mfp-color-text-secondary);
+  --mfp-color-sidebar-text-active: #93C5FD;
+  --mfp-color-sidebar-active-bg:   #1E3A8A;
+
+  /* 画布节点等补充色 */
+  --mfp-color-canvas-node-bg:     #3A3510;
+  --mfp-color-canvas-node-border: #A16207;
+}

@@ -1,0 +1,383 @@
+%% V1.1 迭代优化 —— 前端设计体系类图
+%% 说明：本图覆盖 Token 层 → 工具类层 → 基础组件层 → 页面层 的四层结构，
+%%       以及 useAsync 三态数据流与 AppError 分类。后端测试类见文末。
+
+classDiagram
+    direction TB
+
+    %% ══════════════════════════════════════════════════════
+    %% 第 1 层：Token 层（纯 CSS 变量，无类）
+    %% ══════════════════════════════════════════════════════
+    class TokensCSS {
+        <<stylesheet>>
+        +--mfp-color-primary: #2563EB
+        +--mfp-color-primary-50..900
+        +--mfp-color-success: #16A34A
+        +--mfp-color-warning: #D97706
+        +--mfp-color-danger: #DC2626
+        +--mfp-color-info: #6B7280
+        +--mfp-color-text-primary: #1F2937
+        +--mfp-color-text-secondary: #6B7280
+        +--mfp-color-text-tertiary: #9CA3AF
+        +--mfp-color-border: #E5E7EB
+        +--mfp-color-bg-page: #F5F7FA
+        +--mfp-color-bg-card: #FFFFFF
+        +--mfp-color-sidebar-bg: #1E293B
+        +--mfp-space-0..12
+        +--mfp-radius-sm|md|lg|xl|full
+        +--mfp-shadow-sm|md|lg|focus
+        +--mfp-font-size-xs..3xl
+        +--mfp-z-base..message
+        +--mfp-layout-sidebar-width: 220px
+        +--mfp-motion-fast|base
+    }
+
+    class ElementOverridesCSS {
+        <<stylesheet>>
+        +--el-color-primary = var(--mfp-color-primary)
+        +--el-color-success|warning|danger|info
+        +--el-text-color-primary|regular|secondary
+        +--el-border-color|border-color-light
+        +--el-border-radius-base
+        +--el-bg-color-page|bg-color
+        +--el-font-size-base|font-family
+    }
+
+    class UtilitiesCSS {
+        <<stylesheet>>
+        +u-flex / u-flex-between / u-flex-center
+        +u-gap-1..6
+        +u-w-120 / u-w-180 / u-w-220 / u-w-full
+        +u-text-muted / u-text-secondary
+        +u-ellipsis / u-mono / u-dot
+        +u-tag-primary|success|warning|danger|info
+        +旧类兼容层：.mono .page-card .toolbar .muted
+    }
+
+    class ResetCSS {
+        <<stylesheet>>
+        +box-sizing: border-box
+        +html/body/h1-h6/p/ul/ol margin 清零
+        +scrollbar 样式
+        +focus-visible 可见环
+        ~不对 button/input/table 重置
+    }
+
+    TokensCSS <.. ElementOverridesCSS : 引用变量
+    TokensCSS <.. UtilitiesCSS : 引用变量
+    ElementOverridesCSS ..> ResetCSS : index.css 加载顺序
+    UtilitiesCSS ..> ResetCSS : index.css 加载顺序
+
+    %% ══════════════════════════════════════════════════════
+    %% 第 2 层：类型与工具（TS）
+    %% ══════════════════════════════════════════════════════
+    class AppError {
+        <<interface>>
+        +kind: AppErrorKind
+        +code: number|string|null
+        +message: string
+        +raw: unknown
+    }
+
+    class AppErrorKind {
+        <<enumeration>>
+        network
+        server
+        business
+        auth
+        unknown
+    }
+
+    class ErrorUtils {
+        <<module>>
+        +toAppError(e: unknown) AppError
+    }
+
+    class FormatUtils {
+        <<module>>
+        +padEmpNo(n: number) string
+        +fmtDateTime(s: string) string
+        +fmtDate(s: string) string
+    }
+
+    class HttpModule {
+        <<module>>
+        -axiosInstance
+        +interceptors.request
+        +interceptors.response
+        +HttpBusinessError
+        +skipErrorToast?: boolean
+    }
+
+    AppError --> AppErrorKind
+    ErrorUtils ..> AppError : 构造
+    ErrorUtils ..> HttpModule : 识别 HttpBusinessError
+
+    %% ══════════════════════════════════════════════════════
+    %% 第 3 层：composable
+    %% ══════════════════════════════════════════════════════
+    class UseAsyncOptions {
+        <<interface>>
+        +immediate?: boolean
+        +initialData?: unknown
+    }
+
+    class UseAsyncReturn~T~ {
+        <<interface>>
+        +data: ShallowRef~T|null~
+        +loading: Ref~boolean~
+        +error: ShallowRef~AppError|null~
+        +run(...args) Promise~T|null~
+        +reset() void
+    }
+
+    class UseAsync {
+        <<module>>
+        +useAsync~T~(loader, options) UseAsyncReturn~T~
+    }
+
+    UseAsync ..> UseAsyncReturn~T~ : 返回
+    UseAsync ..> UseAsyncOptions : 配置
+    UseAsync ..> ErrorUtils : 失败转 AppError
+    UseAsyncReturn~T~ --> AppError
+
+    %% ══════════════════════════════════════════════════════
+    %% 第 4 层：基础组件
+    %% ══════════════════════════════════════════════════════
+    class AppIcon {
+        <<component>>
+        +name: string
+        +size?: number|string
+        +color?: string
+        +render()
+    }
+
+    class AppIconRegistry {
+        <<module>>
+        +ICON_REGISTRY: Record~string,Component~
+        +MENU_ICONS: Record~string,string~
+        +MENU_NAME_ICONS: Record~string,string~
+        +MENU_FALLBACK_ICON: string
+    }
+
+    class PageHeader {
+        <<component>>
+        +title?: string
+        +subtitle?: string
+        +slot default(右侧操作)
+    }
+
+    class LoadingState {
+        <<component>>
+        +type?: list|detail|grid|designer|spinner
+        +rows?: number
+        +columns?: number
+        +render()
+    }
+
+    class EmptyState {
+        <<component>>
+        +icon?: string
+        +text?: string
+        +hint?: string
+        +actionText?: string
+        +size?: sm|md
+        +emit action()
+    }
+
+    class ErrorState {
+        <<component>>
+        +error: AppError
+        +size?: sm|md
+        +showBack?: boolean
+        +emit retry()
+        +emit back()
+    }
+
+    class PageState {
+        <<component>>
+        +loading?: boolean
+        +error?: AppError|null
+        +empty?: boolean
+        +skeletonType?: list|detail|grid|designer
+        +skeletonRows?: number
+        +emit retry()
+        +render()
+        -优先级: error>loading>empty>default
+    }
+
+    class AppTable {
+        <<component>>
+        +data: any[]
+        +loading?: boolean
+        +total?: number
+        +page?: number
+        +pageSize?: number
+        +emptyText?: string
+        +rowKey?: string
+        +emit update:page(n)
+        +emit page-change(n)
+        +slot default(列定义)
+        +slot empty
+    }
+
+    AppIcon ..> AppIconRegistry : 查询图标
+    PageState *-- LoadingState : 组合
+    PageState *-- EmptyState : 组合
+    PageState *-- ErrorState : 组合
+    PageState ..> AppError : 消费
+    ErrorState ..> AppIcon : 图标
+    ErrorState ..> AppError : 消费
+    EmptyState ..> AppIcon : 图标
+    AppTable ..> EmptyState : #empty 插槽
+
+    %% ══════════════════════════════════════════════════════
+    %% 页面层（示例代表）
+    %% ══════════════════════════════════════════════════════
+    class DashboardView {
+        <<view>>
+        -widgets: Ref~any[]~
+        -widgetStates: Record~string,UseAsyncReturn~
+        +load()
+        +saveLayout()
+        +resize()
+        +move()
+    }
+
+    class EmployeeListView {
+        <<view>>
+        -query: reactive
+        -rows: computed
+        -total: computed
+        +load()
+        +save()
+        +doChangeNo()
+    }
+
+    class InstanceListView {
+        <<view>>
+        -query: reactive
+        -rows: computed
+        +load()
+        +doTerminate()
+    }
+
+    class ProcessDesignerView {
+        <<view>>
+        -nodes / edges
+        +load()
+        +save()
+        +validate()
+        +publish()
+    }
+
+    DashboardView ..> UseAsync : 每 widget 一个
+    DashboardView ..> PageState : 三态
+    EmployeeListView ..> UseAsync
+    EmployeeListView ..> PageState
+    EmployeeListView ..> AppTable
+    InstanceListView ..> UseAsync
+    InstanceListView ..> AppTable
+    ProcessDesignerView ..> PageState
+    ProcessDesignerView ..> AppIcon
+    DashboardView ..> AppIcon
+    EmployeeListView ..> AppIcon
+    EmployeeListView ..> FormatUtils : padEmpNo
+
+    %% ══════════════════════════════════════════════════════
+    %% 后端测试（P0-3）
+    %% ══════════════════════════════════════════════════════
+    class AuthLoginLockTest {
+        <<test>>
+        +login_account_not_found_throws()
+        +login_disabled_account_throws()
+        +login_password_wrong_increments_fail_count()
+        +login_fifth_failure_locks_account()
+        +login_locked_account_rejected_before_password_check()
+        +login_lock_until_in_future_rejected()
+        +login_success_resets_counter_and_lock()
+        +login_success_first_time_needs_change_pwd()
+        +login_success_already_changed_no_force()
+        +login_success_writes_permission_snapshot()
+        +login_name_trimmed_and_lowercased()
+        +login_log_failure_does_not_break_login()
+    }
+
+    class PasswordPolicyTest {
+        <<test>>
+        +change_pwd_old_mismatch_throws()
+        +change_pwd_too_short_throws()
+        +change_pwd_no_letter_throws()
+        +change_pwd_no_digit_throws()
+        +change_pwd_valid_sets_flag()
+    }
+
+    class PermissionSnapshotTest {
+        <<test>>
+        +load_roles_no_user_role_returns_empty()
+        +load_roles_filters_disabled()
+        +load_permissions_no_role_permission_returns_empty()
+        +load_permissions_filters_disabled_and_distinct()
+        +menu_tree_builds_by_parent_and_sorts_by_sort_no()
+        +menu_tree_filters_non_menu_type()
+    }
+
+    class EmpNoChangeTest {
+        <<test>>
+        +change_no_non_active_rejected()
+        +change_no_auto_assign_uses_sequence()
+        +change_no_occupied_rejected()
+        +change_no_out_of_range_rejected()
+        +change_no_zero_rejected()
+        +change_no_success_recomputes_long_and_short()
+        +change_no_writes_history_with_all_old_new()
+        +change_no_publishes_event()
+    }
+
+    class EmployeeStateFlowTest {
+        <<test>>
+        +create_with_dept_is_active()
+        +create_without_dept_is_wait_assign()
+        +create_init_password_is_short_no_plus_bang()
+        +create_empty_name_rejected()
+        +create_phone_occupied_rejected()
+        +update_wait_assign_to_active_after_dept_assigned()
+        +transfer_non_active_rejected()
+        +transfer_writes_log_and_updates_dept()
+        +resign_with_pending_todo_and_no_policy_rejected()
+        +resign_with_policy_succeeds()
+        +resign_cancel_only_from_resigned()
+        +resign_wf_unavailable_skips_check()
+    }
+
+    class TemplateRenderTest {
+        <<test>>
+        +render_simple_placeholder()
+        +render_multiple_placeholders()
+        +render_missing_key_becomes_empty()
+        +render_null_context_becomes_empty()
+        +render_null_content_returns_empty_string()
+        +render_value_with_dollar_sign_not_treated_as_group()
+        +render_no_placeholder_unchanged()
+    }
+
+    class InboxStateFlowTest {
+        <<test>>
+        +mark_read_success_sets_flag_and_time()
+        +mark_read_other_user_rejected()
+        +mark_read_missing_receiver_rejected()
+        +unread_count_queries_unread_only()
+        +mark_all_read_updates_each_unread()
+    }
+
+    class PortalLayoutTest {
+        <<test>>
+        +get_layout_existing_returns_directly()
+        +get_layout_no_layout_uses_role_template()
+        +get_layout_fallback_to_function_template()
+        +get_layout_default_json_when_no_template()
+        +get_layout_creates_when_absent()
+        +widget_data_my_todo_wf_error_returns_zero()
+        +widget_data_quick_links_has_four_entries()
+        +apply_template_missing_throws()
+    }

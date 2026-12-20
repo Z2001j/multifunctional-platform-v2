@@ -67,6 +67,14 @@ public class DefinitionController {
         return R.ok(definitionService.publish(id, operator()));
     }
 
+    /** 绑定/升级表单版本（固定版本；表单发布新版本后可选择升级或不升级） */
+    @PutMapping("/{id}/form")
+    @SaCheckPermission("wf:form:manage")
+    @Audit(module = "流程管理", action = "绑定表单版本", key = "id")
+    public R<ProcessDefinition> bindForm(@PathVariable Long id, @RequestBody Map<String, Long> body) {
+        return R.ok(definitionService.bindForm(id, body == null ? null : body.get("formId")));
+    }
+
     @PostMapping("/{id}/offline")
     @SaCheckPermission("wf:def:offline")
     @Audit(module = "流程管理", action = "下线流程", key = "id")

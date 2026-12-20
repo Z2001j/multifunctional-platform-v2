@@ -135,7 +135,24 @@ public class PortalService {
                     data.put("count", 0);
                 }
             }
-            case "month_stat" -> data.putAll(Map.of("initiated", 0, "completed", 0, "running", 0));
+            case "month_stat" -> {
+                // 本月我发起的流程状态分布（V1.0 此处硬编码 0，属缺陷）
+                Map<String, Long> stats = null;
+                try {
+                    var resp = wfClient.monthStats(empId);
+                    if (resp != null && resp.isSuccess()) {
+                        stats = resp.getData();
+                    }
+                } catch (Exception e) {
+                    log.warn("查询本月流程统计失败（workflow 不可用？）：{}", e.getMessage());
+                }
+                if (stats == null) {
+                    stats = Map.of("initiated", 0L, "completed", 0L, "running", 0L);
+                }
+                data.put("initiated", stats.getOrDefault("initiated", 0L));
+                data.put("completed", stats.getOrDefault("completed", 0L));
+                data.put("running", stats.getOrDefault("running", 0L));
+            }
             case "quick_links" -> data.put("links", List.of(
                     Map.of("code", "start_flow", "name", "发起流程"),
                     Map.of("code", "contacts", "name", "通讯录"),

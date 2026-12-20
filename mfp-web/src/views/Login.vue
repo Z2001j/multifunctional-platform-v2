@@ -16,7 +16,7 @@
           <el-form-item>
             <el-input v-model="form.password" type="password" show-password placeholder="初始密码为短工号加感叹号" size="large" />
           </el-form-item>
-          <el-button type="primary" size="large" style="width:100%" :loading="loading" @click="doLogin">登 录</el-button>
+          <el-button type="primary" size="large"  class="u-w-full" :loading="loading" @click="doLogin">登 录</el-button>
         </el-form>
         <div class="agree-tip">登录即代表同意《内部平台使用规范》</div>
       </div>
@@ -51,15 +51,15 @@ const doLogin = async () => {
 </script>
 
 <style scoped>
-.login-wrap { min-height: 100vh; background: linear-gradient(135deg, #EFF6FF 0%, #F5F7FA 60%); display: flex; align-items: center; justify-content: center; }
-.login-card { display: flex; width: 860px; background: #fff; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.15); overflow: hidden; }
-.brand { flex: 1.1; background: linear-gradient(160deg, #2563EB, #1E40AF); color: #fff; padding: 48px 40px; display: flex; flex-direction: column; justify-content: center; }
+.login-wrap { min-height: 100vh; background: linear-gradient(135deg, var(--mfp-color-primary-bg) 0%, var(--mfp-color-bg-page) 60%); display: flex; align-items: center; justify-content: center; }
+.login-card { display: flex; width: 860px; background: var(--mfp-color-bg-card); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.15); overflow: hidden; }
+.brand { flex: 1.1; background: linear-gradient(160deg, var(--mfp-color-primary), var(--mfp-color-primary-700)); color: var(--mfp-color-bg-card); padding: 48px 40px; display: flex; flex-direction: column; justify-content: center; }
 .brand-title { font-size: 26px; font-weight: 700; margin-bottom: 10px; }
 .brand-sub { font-size: 14px; opacity: .85; line-height: 1.9; }
 .brand-foot { margin-top: 40px; font-size: 12px; opacity: .6; }
 .form-side { flex: 1; padding: 48px 40px; }
 .form-title { font-size: 20px; font-weight: 600; margin-bottom: 6px; }
-.form-tip { color: #9CA3AF; font-size: 12px; margin-bottom: 24px; }
-.agree-tip { text-align: center; color: #9CA3AF; font-size: 12px; margin-top: 16px; }
+.form-tip { color: var(--mfp-color-text-tertiary); font-size: 12px; margin-bottom: 24px; }
+.agree-tip { text-align: center; color: var(--mfp-color-text-tertiary); font-size: 12px; margin-top: 16px; }
 @media (max-width: 900px) { .login-card { flex-direction: column; width: 92%; } .brand { padding: 32px; } }
 </style>

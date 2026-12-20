@@ -1,0 +1,146 @@
+/**
+ * 原子工具类（u- 前缀）
+ *
+ * 作用：承接原页面模板中高频重复的内联 style，集中管理布局/间距/文字/标签。
+ * 约束：本文件禁止出现十六进制色值，颜色一律引用 tokens.css 变量。
+ */
+
+/* ========== 布局 ========== */
+.u-flex          { display: flex; }
+.u-inline-flex   { display: inline-flex; }
+.u-block         { display: block; }
+.u-hidden        { display: none; }
+.u-grid          { display: grid; }
+.u-flex-col      { flex-direction: column; }
+.u-flex-wrap     { flex-wrap: wrap; }
+.u-flex-1        { flex: 1; min-width: 0; }
+.u-flex-shrink-0 { flex-shrink: 0; }
+.u-items-center  { align-items: center; }
+.u-items-start   { align-items: flex-start; }
+.u-items-end     { align-items: flex-end; }
+.u-justify-between { justify-content: space-between; }
+.u-justify-center  { justify-content: center; }
+.u-justify-end     { justify-content: flex-end; }
+.u-text-center   { text-align: center; }
+.u-text-right    { text-align: right; }
+.u-relative      { position: relative; }
+.u-absolute      { position: absolute; }
+.u-sticky        { position: sticky; }
+
+/* ========== 间距 ========== */
+.u-gap-0  { gap: var(--mfp-space-0); }
+.u-gap-1  { gap: var(--mfp-space-1); }
+.u-gap-2  { gap: var(--mfp-space-2); }
+.u-gap-3  { gap: var(--mfp-space-3); }
+.u-gap-4  { gap: var(--mfp-space-4); }
+.u-gap-5  { gap: var(--mfp-space-5); }
+.u-gap-6  { gap: var(--mfp-space-6); }
+.u-mt-1   { margin-top: var(--mfp-space-1); }
+.u-mt-2   { margin-top: var(--mfp-space-2); }
+.u-mt-3   { margin-top: var(--mfp-space-3); }
+.u-mt-4   { margin-top: var(--mfp-space-4); }
+.u-mb-1   { margin-bottom: var(--mfp-space-1); }
+.u-mb-2   { margin-bottom: var(--mfp-space-2); }
+.u-mb-3   { margin-bottom: var(--mfp-space-3); }
+.u-mb-4   { margin-bottom: var(--mfp-space-4); }
+.u-ml-1   { margin-left: var(--mfp-space-1); }
+.u-ml-2   { margin-left: var(--mfp-space-2); }
+.u-mr-1   { margin-right: var(--mfp-space-1); }
+.u-mr-2   { margin-right: var(--mfp-space-2); }
+.u-p-2    { padding: var(--mfp-space-2); }
+.u-p-3    { padding: var(--mfp-space-3); }
+.u-p-4    { padding: var(--mfp-space-4); }
+
+/* ========== 文字 ========== */
+.u-text-xs     { font-size: var(--mfp-font-size-xs); }
+.u-text-sm     { font-size: var(--mfp-font-size-sm); }
+.u-text-base   { font-size: var(--mfp-font-size-base); }
+.u-text-md     { font-size: var(--mfp-font-size-md); }
+.u-text-lg     { font-size: var(--mfp-font-size-lg); }
+.u-text-xl     { font-size: var(--mfp-font-size-xl); }
+.u-text-2xl    { font-size: var(--mfp-font-size-2xl); }
+.u-font-medium   { font-weight: var(--mfp-font-weight-medium); }
+.u-font-semibold { font-weight: var(--mfp-font-weight-semibold); }
+.u-font-bold     { font-weight: var(--mfp-font-weight-bold); }
+.u-text-primary   { color: var(--mfp-color-text-primary); }
+.u-text-secondary { color: var(--mfp-color-text-secondary); }
+.u-text-tertiary  { color: var(--mfp-color-text-tertiary); }
+.u-text-success   { color: var(--mfp-color-success); }
+.u-text-warning   { color: var(--mfp-color-warning); }
+.u-text-danger    { color: var(--mfp-color-danger); }
+.u-text-inverse   { color: var(--mfp-color-text-inverse); }
+.u-ellipsis    { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.u-break-all   { word-break: break-all; }
+.u-pre-wrap    { white-space: pre-wrap; }
+.u-tabular     { font-variant-numeric: tabular-nums; }
+
+/* ========== 状态标签（替代散落的 tag-blue/tag-red 等）========== */
+.u-tag,
+.u-tag-primary,
+.u-tag-success,
+.u-tag-warning,
+.u-tag-danger,
+.u-tag-info {
+  display: inline-block;
+  padding: 1px var(--mfp-space-2);
+  border-radius: var(--mfp-radius-sm);
+  font-size: var(--mfp-font-size-sm);
+  line-height: var(--mfp-line-height-tight);
+  white-space: nowrap;
+}
+.u-tag-primary { background: var(--mfp-color-primary-bg); color: var(--mfp-color-primary); }
+.u-tag-success { background: var(--mfp-color-success-bg); color: var(--mfp-color-success); }
+.u-tag-warning { background: var(--mfp-color-warning-bg); color: var(--mfp-color-warning); }
+.u-tag-danger  { background: var(--mfp-color-danger-bg);  color: var(--mfp-color-danger); }
+.u-tag-info    { background: var(--mfp-color-info-bg);    color: var(--mfp-color-info); }
+.u-tag-outline { background: transparent; border: 1px solid var(--mfp-color-border); color: var(--mfp-color-text-secondary); }
+
+/* 圆点（替代 emoji ●） */
+.u-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--mfp-radius-full);
+  background: var(--mfp-color-primary);
+  flex-shrink: 0;
+}
+.u-dot-danger { background: var(--mfp-color-danger); }
+
+/* ========== 卡片 / 分割 / 光标 ========== */
+.u-card {
+  background: var(--mfp-color-bg-card);
+  border-radius: var(--mfp-radius-md);
+  box-shadow: var(--mfp-shadow-sm);
+}
+.u-card-bordered {
+  background: var(--mfp-color-bg-card);
+  border: 1px solid var(--mfp-color-border);
+  border-radius: var(--mfp-radius-md);
+}
+.u-divider { height: 1px; background: var(--mfp-color-border-light); }
+.u-pointer { cursor: pointer; }
+.u-truncate-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ========== V1.0 兼容层 ==========
+ * App.vue 原有 4 个全局类被 20 个页面隐式依赖，此处原样保留语义，
+ * 仅把硬编码值换成 token，保证治理期间页面不裸奔。
+ */
+.mono {
+  font-family: var(--mfp-font-family-mono);
+  font-size: var(--mfp-font-size-sm-plus);
+}
+.page-card {
+  background: var(--mfp-color-bg-card);
+  border-radius: var(--mfp-radius-md);
+  padding: var(--mfp-space-4);
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--mfp-space-3);
+}
+.muted {
+  color: var(--mfp-color-text-tertiary);
+  font-size: var(--mfp-font-size-sm);
+}

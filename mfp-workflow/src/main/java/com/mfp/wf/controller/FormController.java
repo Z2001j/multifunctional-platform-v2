@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 表单定义管理（FR-WF-06）
@@ -23,6 +24,26 @@ public class FormController {
     @GetMapping
     public R<List<FormDefinition>> list() {
         return R.ok(formService.list());
+    }
+
+    /** 表单总览：按 formKey 聚合（版本、状态、被哪些流程引用） */
+    @GetMapping("/overview")
+    public R<List<Map<String, Object>>> overview() {
+        return R.ok(formService.overview());
+    }
+
+    /** 某个 formKey 的全部版本 */
+    @GetMapping("/versions")
+    public R<List<FormDefinition>> versions(@RequestParam String formKey) {
+        return R.ok(formService.versions(formKey));
+    }
+
+    /** 基于指定版本新建草稿版本 */
+    @PostMapping("/{id}/copy")
+    @SaCheckPermission("wf:form:manage")
+    @Audit(module = "流程管理", action = "复制表单版本", key = "id")
+    public R<FormDefinition> copy(@PathVariable Long id) {
+        return R.ok(formService.copyVersion(id));
     }
 
     @PostMapping
@@ -40,6 +61,24 @@ public class FormController {
     @Audit(module = "流程管理", action = "保存表单模板", key = "id")
     public R<FormDefinition> save(@PathVariable Long id, @RequestBody FormDefinition form) {
         return R.ok(formService.save(id, form));
+    }
+
+    /** 删除单个表单版本（被引用时拒绝） */
+    @DeleteMapping("/{id}")
+    @SaCheckPermission("wf:form:manage")
+    @Audit(module = "流程管理", action = "删除表单版本", key = "id")
+    public R<Void> delete(@PathVariable Long id) {
+        formService.delete(id);
+        return R.ok();
+    }
+
+    /** 删除整个表单（同一 formKey 的所有版本，任一被引用则整体拒绝） */
+    @DeleteMapping
+    @SaCheckPermission("wf:form:manage")
+    @Audit(module = "流程管理", action = "删除表单", key = "formKey")
+    public R<Void> deleteGroup(@RequestParam String formKey) {
+        formService.deleteGroup(formKey);
+        return R.ok();
     }
 
     @PostMapping("/{id}/publish")

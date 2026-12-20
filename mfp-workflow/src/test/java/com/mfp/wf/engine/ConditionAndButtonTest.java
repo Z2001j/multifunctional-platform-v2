@@ -34,6 +34,15 @@ class ConditionAndButtonTest {
     }
 
     @Test
+    void condition_action_variable() {
+        // 审批动作系统变量：__action 随本次推进注入，用于命中"通过/驳回"分支线
+        assertTrue(ConditionEvaluator.eval("__action == \"REJECT\"", Map.of("__action", "REJECT")));
+        assertFalse(ConditionEvaluator.eval("__action == \"REJECT\"", Map.of("__action", "AGREE")));
+        assertTrue(ConditionEvaluator.eval("__action == \"AGREE\"", Map.of("__action", "AGREE")));
+        assertDoesNotThrow(() -> ConditionEvaluator.validate("__action == \"REJECT\""));
+    }
+
+    @Test
     void buttonRules_status_condition() {
         // 仅处理中展示催办按钮（FR-WF-11 显隐规则）
         ProcessModel.NodeDef node = new ProcessModel.NodeDef();

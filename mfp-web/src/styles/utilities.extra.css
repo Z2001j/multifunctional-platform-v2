@@ -1,0 +1,91 @@
+/** 由 tokenize.py 自动生成的补充工具类（V1.1 机械替换产物） */
+/* 禁止出现硬编码色值，颜色统一引用 tokens.css */
+
+.u-alignitems-center { align-items: center; }
+.u-bb-1px-dashed-heee { border-bottom: 1px dashed var(--mfp-color-border-light); }
+.u-bg-h2563EB { background: var(--mfp-color-primary); }
+.u-c-h6B7280 { color: var(--mfp-color-text-secondary); }
+.u-c-h9CA3AF { color: var(--mfp-color-text-tertiary); }
+.u-d-flex { display: flex; }
+.u-flex-1 { flex: 1; }
+.u-flex-1-2 { flex: 1.2; }
+.u-flexshrink-0 { flex-shrink: 0; }
+.u-flexwrap-wrap { flex-wrap: wrap; }
+.u-fs-12px { font-size: 12px; }
+.u-fs-13px { font-size: 13px; }
+.u-fs-15px { font-size: 15px; }
+.u-fs-16px { font-size: 16px; }
+.u-fs-17px { font-size: 17px; }
+.u-fs-18px { font-size: 18px; }
+.u-fs-20px { font-size: 20px; }
+.u-fs-22px { font-size: 22px; }
+.u-fs-32px { font-size: 32px; }
+.u-fw-600 { font-weight: 600; }
+.u-fw-700 { font-weight: 700; }
+.u-gap-10px { gap: 10px; }
+.u-gap-12px { gap: 12px; }
+.u-gap-14px { gap: 14px; }
+.u-gap-16px { gap: 16px; }
+.u-gap-20px { gap: 20px; }
+.u-gap-6px { gap: 6px; }
+.u-gap-8px { gap: 8px; }
+.u-h-calc-100vh---120px { height: calc(100vh - 120px); }
+.u-justifycontent-space-around { justify-content: space-around; }
+.u-justifycontent-space-between { justify-content: space-between; }
+.u-lh-2 { line-height: 2; }
+.u-margin-14px-0-8px { margin: 14px 0 8px; }
+.u-mb-10px { margin-bottom: 10px; }
+.u-mb-12px { margin-bottom: 12px; }
+.u-mb-14px { margin-bottom: 14px; }
+.u-mb-16px { margin-bottom: 16px; }
+.u-mb-8px { margin-bottom: 8px; }
+.u-ml-0 { margin-left: 0; }
+.u-ml-90px { margin-left: 90px; }
+.u-ml-auto { margin-left: auto; }
+.u-mr-6px { margin-right: 6px; }
+.u-mt-10px { margin-top: 10px; }
+.u-mt-12px { margin-top: 12px; }
+.u-mt-14px { margin-top: 14px; }
+.u-mt-2px { margin-top: 2px; }
+.u-mt-3px { margin-top: 3px; }
+.u-mt-6px { margin-top: 6px; }
+.u-mw-420px { max-width: 420px; }
+.u-mw-640px { max-width: 640px; }
+.u-mw-760px { max-width: 760px; }
+.u-of-hidden { overflow: hidden; }
+.u-overflowy-auto { overflow-y: auto; }
+.u-p-12px-0 { padding: 12px 0; }
+.u-p-14px-0 { padding: 14px 0; }
+.u-p-6px-0 { padding: 6px 0; }
+.u-pl-6px { padding-left: 6px; }
+.u-ta-center { text-align: center; }
+.u-ta-right { text-align: right; }
+.u-text-13px { font-size: 13px; }
+.u-text-15px { font-size: 15px; }
+.u-text-brand { color: var(--mfp-color-primary); }
+.u-textoverflow-ellipsis { text-overflow: ellipsis; }
+.u-w-100pct { width: 100%; }
+.u-w-100px { width: 100px; }
+.u-w-110px { width: 110px; }
+.u-w-120px { width: 120px; }
+.u-w-160px { width: 160px; }
+.u-w-180px { width: 180px; }
+.u-w-200px { width: 200px; }
+.u-w-220px { width: 220px; }
+.u-w-300px { width: 300px; }
+.u-w-45pct { width: 45%; }
+.u-w-90px { width: 90px; }
+.u-w-full { width: 100%; }
+.u-whitespace-nowrap { white-space: nowrap; }
+
+/* 语义化别名（normalize_classes.py 生成）*/
+.u-bg-brand { background: var(--mfp-color-primary); }
+.u-ellipsis-text { text-overflow: ellipsis; }
+.u-justify-around { justify-content: space-around; }
+.u-nowrap { white-space: nowrap; }
+.u-overflow-hidden { overflow: hidden; }
+.u-text-17px { font-size: 17px; }
+.u-text-22px { font-size: 22px; }
+.u-text-32px { font-size: 32px; }
+.u-text-secondary { color: var(--mfp-color-text-secondary); }
+.u-text-tertiary { color: var(--mfp-color-text-tertiary); }

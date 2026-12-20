@@ -1,20 +1,25 @@
 <template>
   <div class="page-card">
     <div class="toolbar">
-      <div style="display:flex;gap:10px">
-        <el-input v-model="query.title" placeholder="单据标题" style="width:180px" clearable />
-        <el-select v-model="query.status" placeholder="状态" style="width:120px" clearable>
+      <div  class="u-flex u-gap-10px">
+        <el-input v-model="query.title" placeholder="单据标题"  class="u-w-180px" clearable />
+        <el-select v-model="query.status" placeholder="状态"  class="u-w-120px" clearable>
           <el-option label="运行中" value="RUNNING" /><el-option label="已办结" value="COMPLETED" />
           <el-option label="已撤单" value="TERMINATED" />
         </el-select>
-        <el-select v-model="query.bizType" placeholder="业务分类" style="width:120px" clearable>
+        <el-select v-model="query.bizType" placeholder="业务分类"  class="u-w-120px" clearable>
           <el-option label="MANUAL" value="MANUAL" /><el-option label="PURCHASE" value="PURCHASE" />
         </el-select>
         <el-button type="primary" @click="load">查询</el-button>
       </div>
+      <el-button type="primary" plain @click="startVisible = true">
+        <AppIcon name="Plus" class="u-mr-1" />发起流程
+      </el-button>
     </div>
-    <el-table :data="rows" v-loading="loading" stripe>
-      <el-table-column label="实例ID" width="180"><template #default="{ row }"><span class="mono">{{ row.id }}</span></template></el-table-column>
+    <el-table empty-text="暂无数据" :data="rows" v-loading="loading" stripe>
+      <el-table-column label="实例ID" width="180">
+        <template #default="{ row }"><a class="mono link-id" href="javascript:void(0)" @click="openInstancePage(row.id)">{{ row.id }}</a></template>
+      </el-table-column>
       <el-table-column prop="title" label="标题" min-width="160" />
       <el-table-column label="发起人" width="130"><template #default="{ row }"><span class="mono">{{ row.initiatorId }}</span></template></el-table-column>
       <el-table-column prop="bizType" label="业务分类" width="100" />
@@ -25,16 +30,16 @@
             {{ { RUNNING: '运行中', COMPLETED: '已办结', TERMINATED: '已撤单' }[row.status] }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="createdAt" label="发起时间" width="160" />
+      <el-table-column prop="createdAt" label="发起时间" width="160" :formatter="dateTimeFormatter" />
       <el-table-column label="操作" width="170" fixed="right">
         <template #default="{ row }">
-          <el-button text type="primary" size="small" @click="$router.push(`/todo/instance/${row.id}`)">详情</el-button>
+          <el-button text type="primary" size="small" @click="openInstancePage(row.id)">详情</el-button>
           <el-button text size="small" v-if="row.status === 'RUNNING' && can('wf:instance:urge')" @click="doUrge(row)">催办</el-button>
           <el-button text type="danger" size="small" v-if="row.status === 'RUNNING' && can('wf:instance:terminate')" @click="doTerminate(row)">撤单</el-button>
         </template>
       </el-table-column>
     </el-table>
-    <el-pagination background layout="total, prev, pager, next" style="justify-content:flex-end;margin-top:12px"
+    <el-pagination background layout="total, prev, pager, next"  class="u-justify-end u-mt-3"
                    :total="total" :page-size="query.pageSize" v-model:current-page="query.pageNum" @current-change="load" />
 
     <el-dialog v-model="terminateDialog" title="撤单" width="460" destroy-on-close>
@@ -47,6 +52,9 @@
         <el-button type="danger" @click="doTerminateFinal">确认撤单</el-button>
       </template>
     </el-dialog>
+
+    <!-- 发起流程：与工作台共用同一弹窗，不指定 procKey 时由组件加载已发布流程供选择 -->
+    <StartFlowDialog v-model="startVisible" @success="onStartSuccess" />
   </div>
 </template>
 
@@ -55,6 +63,10 @@ import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { instanceAll, instanceUrge, instanceTerminate } from '../../api'
 import { useAuthStore } from '../../stores/auth'
+import AppIcon from '../../components/AppIcon.vue'
+import StartFlowDialog from '../../components/StartFlowDialog.vue'
+import { dateTimeFormatter } from '../../utils/format'
+import { openInstancePage } from '../../utils/nav'
 
 const authStore = useAuthStore()
 const can = (code: string) => authStore.hasPerm(code)
@@ -65,6 +77,10 @@ const loading = ref(false)
 const terminateDialog = ref(false)
 const terminateReason = ref('')
 const terminateTarget = ref<any>(null)
+/** 发起流程弹窗开关 */
+const startVisible = ref(false)
+/** 发起成功后刷新列表（新实例出现在最前） */
+const onStartSuccess = () => { void load() }
 
 const load = async () => {
   loading.value = true
@@ -93,3 +109,8 @@ const doTerminateFinal = async () => {
 
 onMounted(load)
 </script>
+
+<style scoped>
+.link-id { color: var(--mfp-color-primary); cursor: pointer; }
+.link-id:hover { text-decoration: underline; }
+</style>

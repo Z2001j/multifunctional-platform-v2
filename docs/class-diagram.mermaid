@@ -1,0 +1,179 @@
+classDiagram
+    class FormSchema {
+        +layout: LayoutDef
+        +fields: FormField[]
+        +rules: RuleDef[]
+        +raw: string|object
+    }
+    class LayoutDef {
+        +columns: number = 1
+    }
+    class FormField {
+        +key: string
+        +label: string
+        +type: FieldType
+        +required: boolean = false
+        +span: auto|full = auto
+        +options: string[]
+        +defaultValue: any
+        +placeholder: string
+        +tip: string
+        +min: number
+        +max: number
+    }
+    class RuleDef {
+        +id: string
+        +when: WhenDef
+        +then: ThenAction[]
+    }
+    class WhenDef {
+        +field: string
+        +op: eq|ne|contains|empty|notEmpty
+        +value: any
+    }
+    class ThenAction {
+        +target: string
+        +action: show|hide|required|optional|setValue
+        +value: any
+    }
+    class formSchema_utils {
+        <<module>>
+        +MAX_COLUMNS: number = 4
+        +normalizeSchema(raw) FormSchema
+        +clampColumns(v) number
+        +coerceCheckbox(v) any[]
+        +coerceDefault(v, type) any
+        +gridStyle(columns) object
+        +canon(v) string
+    }
+    class useFormRules {
+        <<composable>>
+        +state: Ref~RuleState~
+        +run() RuleState
+        +dispose() void
+        -evaluate(schema, values, allowedKeys) RuleState
+        -fingerprint(state) string
+    }
+    class RuleState {
+        +visible: Map~string,boolean~
+        +required: Map~string,boolean~
+        +data: Record~string,any~
+    }
+    class FormRenderer {
+        <<VueComponent>>
+        +schema: string|object
+        +modelValue: Record~string,any~
+        +mode: edit|readonly
+        +visibleKeys: string[]
+        +applyDefaults(overwrite) void
+        +getState() RuleState
+        +emit field-change
+    }
+    class FieldPropertyPanel {
+        <<VueComponent>>
+        +field: FormField
+        +onSpan(value) void
+        +onDefaultValue(value) void
+    }
+    class RuleEditor {
+        <<VueComponent>>
+        +rules: RuleDef[]
+        +fields: FormField[]
+        +addRule() void
+        +moveRule(i, d) void
+    }
+    class FormDesigner {
+        <<VuePage>>
+        +form: FormDefinition
+        +fields: FormField[]
+        +columns: number
+        +buildSchema() string
+    }
+    class TaskDetail {
+        <<VuePage>>
+        +form: Record~string,any~
+        +editable: boolean
+        +doComplete(action) void
+    }
+    class InstanceDetail {
+        <<VuePage>>
+        +displayForm: Record~string,any~
+    }
+    class SurveyList {
+        <<VuePage>>
+        +previewForm: Record~string,any~
+        +showPreview(formId) void
+    }
+    class FormDefinition {
+        +id: Long
+        +formKey: string
+        +schemaJson: string
+        +status: string
+    }
+    class FormService {
+        +validateSchema(schemaJson) void
+        +create(form) FormDefinition
+        +save(id, form) FormDefinition
+        +publish(id, operator) FormDefinition
+    }
+    class FormRuleEvaluator {
+        <<Java static>>
+        +OPS: Set~String~
+        +ACTIONS: Set~String~
+        +MAX_PASSES: int = 4
+        +evaluate(schema, values, allowedKeys) EvaluationResult
+        +verifyRequired(schema, candidate, visibleKeys, editableKeys) void
+        +canon(v) String
+        +isEmpty(v) boolean
+        +coerceCheckbox(v) List
+    }
+    class EvaluationResult {
+        +hiddenKeys: Set~String~
+        +effectiveRequiredKeys: Set~String~
+        +virtualValues: Map~String,Object~
+    }
+    class FieldPermissionEvaluator {
+        <<Java static, unchanged>>
+        +canView(perm, rel) boolean
+        +canEdit(perm, rel) boolean
+        +filterForView(perms, data, rel) Map
+        +filterForEdit(perms, data, rel, dropped) Map
+    }
+    class WorkflowEngine {
+        +startInstance(...) ProcessInstance
+        +completeTask(...) Task
+        +saveDraft(...) void
+        +mergeFormData(..., enforceRequired) Map
+        +viewData(...) Map
+    }
+    class SurveyService {
+        +submitSurvey(taskId, data, operator) void
+    }
+    class InstanceQueryService {
+        +taskDetail(taskId, viewerId) Map
+        +instanceDetail(instanceId, viewerId) Map
+        -viewDataWithKeys(...) Map
+    }
+
+    FormSchema "1" *-- "1" LayoutDef
+    FormSchema "1" *-- "0..*" FormField
+    FormSchema "1" *-- "0..*" RuleDef
+    RuleDef "1" *-- "1" WhenDef
+    RuleDef "1" *-- "1..*" ThenAction
+    FormDesigner ..> formSchema_utils : 构建/钳制
+    FormDesigner *-- FieldPropertyPanel
+    FormDesigner *-- RuleEditor
+    FormRenderer ..> formSchema_utils : 归一化/布局
+    FormRenderer ..> useFormRules : 实时联动
+    useFormRules "1" *-- "1" RuleState
+    TaskDetail *-- FormRenderer
+    InstanceDetail *-- FormRenderer
+    SurveyList *-- FormRenderer
+    FormService ..> FormRuleEvaluator : 复用枚举常量
+    FormService --> FormDefinition : 校验 schemaJson
+    FormRuleEvaluator "1" ..> "1" EvaluationResult : 产出
+    WorkflowEngine ..> FormRuleEvaluator : 提交必填复核
+    SurveyService ..> FormRuleEvaluator : 问卷必填复核
+    WorkflowEngine ..> FieldPermissionEvaluator : filterForEdit
+    InstanceQueryService ..> FieldPermissionEvaluator : filterForView + 补 null
+    SurveyService ..> FieldPermissionEvaluator : filterForEdit(新增调用)

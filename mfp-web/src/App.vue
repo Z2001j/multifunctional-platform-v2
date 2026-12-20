@@ -5,12 +5,8 @@
 <script setup lang="ts">
 </script>
 
-<style>
-* { margin: 0; padding: 0; box-sizing: border-box; }
-html, body, #app { height: 100%; font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
-body { background: #F5F7FA; color: #1F2937; font-size: 14px; }
-.mono { font-family: Consolas, Menlo, monospace; font-size: 12.5px; }
-.page-card { background: #fff; border-radius: 6px; padding: 16px; }
-.toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-.muted { color: #9CA3AF; font-size: 12px; }
-</style>
+<!--
+  全局样式已迁移至 src/styles/（tokens / reset / utilities / element-overrides），
+  统一由 main.ts 在 element-plus/dist/index.css 之后引入。
+  禁止在此处恢复 <style> 全局块，避免与工具类层冲突。
+-->

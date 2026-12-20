@@ -1,51 +1,43 @@
 <template>
   <div class="app-shell">
     <aside class="sidebar">
-      <div class="logo"><span class="logo-mark">▣</span> 功能平台</div>
-      <el-menu :default-active="$route.path" background-color="#1E293B" text-color="#CBD5E1"
-               active-text-color="#ffffff" router class="side-menu" unique-opened>
-        <el-menu-item index="/dashboard">🏠 工作台</el-menu-item>
-        <el-sub-menu index="todo-g">
-          <template #title>✅ 待办中心</template>
-          <el-menu-item index="/todo">待办 / 已办 / 我发起的</el-menu-item>
-          <el-menu-item index="/msg">消息中心</el-menu-item>
-        </el-sub-menu>
+      <div class="logo">
+        <span class="logo-mark"><AppIcon name="Grid" :size="16" /></span>
+        功能平台
+      </div>
+      <el-menu
+        :default-active="$route.path"
+        :background-color="'var(--mfp-color-sidebar-bg)'"
+        :text-color="'var(--mfp-color-sidebar-text)'"
+        :active-text-color="'var(--mfp-color-sidebar-text-active)'"
+        router
+        class="side-menu"
+        unique-opened
+      >
+        <el-menu-item index="/dashboard">
+          <AppIcon name="HomeFilled" /> <span>工作台</span>
+        </el-menu-item>
         <template v-for="m in menus" :key="m.id">
           <el-sub-menu v-if="m.children && m.children.length" :index="m.path || m.code">
-            <template #title>{{ menuIcon(m.name) }} {{ m.name }}</template>
+            <template #title>
+              <AppIcon :name="menuIcon(m.name)" /> <span>{{ m.name }}</span>
+            </template>
             <el-menu-item v-for="c in m.children" :key="c.id" :index="c.path || c.code">
               {{ c.name }}
             </el-menu-item>
           </el-sub-menu>
-          <el-menu-item v-else :index="m.path || m.code">{{ menuIcon(m.name) }} {{ m.name }}</el-menu-item>
+          <el-menu-item v-else :index="m.path || m.code">
+            <AppIcon :name="menuIcon(m.name)" /> <span>{{ m.name }}</span>
+          </el-menu-item>
         </template>
-        <el-menu-item index="/me">👤 个人中心</el-menu-item>
+        <!-- 后端菜单未下发「消息中心」，此处显式保留入口；待办中心由 menu:todo 渲染，避免重复 -->
+        <el-menu-item index="/msg"><AppIcon name="Bell" /> <span>消息中心</span></el-menu-item>
+        <el-menu-item index="/me"><AppIcon name="User" /> <span>个人中心</span></el-menu-item>
       </el-menu>
     </aside>
 
     <div class="main">
-      <header class="topbar">
-        <span class="crumb">{{ $route.meta.title || '' }}</span>
-        <div style="flex:1"></div>
-        <el-badge :value="authStore.unread || undefined" :hidden="!authStore.unread" style="margin-right:16px;">
-          <el-button text @click="$router.push('/msg')">🔔</el-button>
-        </el-badge>
-        <el-dropdown>
-          <div class="user-chip">
-            <el-avatar :size="30" style="background:#2563EB">{{ (authStore.me?.name || '用户')[0] }}</el-avatar>
-            <span>
-              <div class="u-name">{{ authStore.me?.name }}</div>
-              <div class="u-no mono">{{ authStore.me?.longNo }}</div>
-            </span>
-          </div>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item @click="$router.push('/me')">个人中心</el-dropdown-item>
-              <el-dropdown-item divided @click="doLogout">退出登录</el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
-      </header>
+      <AppTopbar with-breadcrumb />
       <div class="page-body">
         <router-view />
       </div>
@@ -54,52 +46,66 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted } from 'vue'
 import { useAuthStore } from '../stores/auth'
-import { msgUnread, logout } from '../api'
+import AppIcon from '../components/AppIcon.vue'
+import AppTopbar from './AppTopbar.vue'
+import { MENU_NAME_ICONS, MENU_FALLBACK_ICON } from '../components/AppIcon'
 
 const authStore = useAuthStore()
-const router = useRouter()
 
-const menus = computed(() => (authStore.me?.menus || []).filter((m: any) => m.code !== 'menu:dashboard' && m.code !== 'menu:me'))
+const menus = computed(() =>
+  (authStore.me?.menus || []).filter((m: any) => m.code !== 'menu:dashboard' && m.code !== 'menu:me'),
+)
 
-const ICONS: Record<string, string> = {
-  '待办中心': '✅', '人员管理': '👤', '部门管理': '🏢', '流程管理': '📋', '系统管理': '⚙️'
-}
-const menuIcon = (name: string) => ICONS[name] || '📄'
+/** 菜单中文名 → 图标（后端 code 不稳定时按名称兜底） */
+const menuIcon = (name: string) => MENU_NAME_ICONS[name] || MENU_FALLBACK_ICON
 
-let timer: any = null
+// 侧栏菜单依赖用户信息；顶栏的加载/轮询/退出逻辑已由 AppTopbar 统一处理
 onMounted(async () => {
-  await authStore.loadMe()
-  const refresh = async () => {
-    try { authStore.unread = await msgUnread() as any } catch { /* ignore */ }
+  if (!authStore.me) {
+    try { await authStore.loadMe() } catch { /* 会话失效时守卫会处理 */ }
   }
-  await refresh()
-  timer = setInterval(refresh, 30000)
 })
-onUnmounted(() => clearInterval(timer))
-
-const doLogout = async () => {
-  try { await logout() } catch { /* ignore */ }
-  authStore.clear()
-  router.push('/login')
-}
 </script>
 
 <style scoped>
 .app-shell { display: flex; min-height: 100vh; }
-.sidebar { width: 220px; background: #1E293B; flex-shrink: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
-.logo { height: 56px; display: flex; align-items: center; gap: 10px; padding: 0 16px; color: #fff; font-size: 16px; font-weight: 600; border-bottom: 1px solid #2b3a52; }
-.logo-mark { width: 28px; height: 28px; border-radius: 6px; background: #2563EB; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+.sidebar {
+  width: var(--mfp-layout-sidebar-width);
+  background: var(--mfp-color-sidebar-bg);
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  z-index: var(--mfp-z-sidebar);
+}
+.logo {
+  height: var(--mfp-layout-logo-height);
+  display: flex;
+  align-items: center;
+  gap: var(--mfp-space-2);
+  padding: 0 var(--mfp-space-4);
+  color: var(--mfp-color-text-primary);
+  font-size: var(--mfp-font-size-md);
+  font-weight: var(--mfp-font-weight-semibold);
+  border-bottom: 1px solid var(--mfp-color-sidebar-divider);
+}
+.logo-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--mfp-radius-md);
+  background: var(--mfp-color-primary);
+  color: var(--mfp-color-text-on-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 .side-menu { border-right: none; }
-.side-menu :deep(.el-menu-item.is-active) { background: #2563EB !important; }
-.side-menu :deep(.el-menu-item:hover), .side-menu :deep(.el-sub-menu__title:hover) { background: #334155 !important; }
+.side-menu :deep(.el-menu-item.is-active) { background: var(--mfp-color-sidebar-active-bg) !important; }
+.side-menu :deep(.el-menu-item:hover),
+.side-menu :deep(.el-sub-menu__title:hover) { background: var(--mfp-color-sidebar-hover-bg) !important; }
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.topbar { height: 56px; background: #fff; border-bottom: 1px solid #E5E7EB; display: flex; align-items: center; padding: 0 20px; position: sticky; top: 0; z-index: 50; }
-.crumb { color: #6B7280; font-size: 13px; font-weight: 600; }
-.user-chip { display: flex; align-items: center; gap: 8px; cursor: pointer; }
-.u-name { font-size: 13px; line-height: 1.2; }
-.u-no { color: #9CA3AF; font-size: 11px; line-height: 1.2; }
-.page-body { padding: 16px 20px; flex: 1; }
+.page-body { padding: var(--mfp-space-4) var(--mfp-space-5); flex: 1; }
 </style>

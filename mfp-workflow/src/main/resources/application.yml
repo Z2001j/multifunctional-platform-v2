@@ -4,6 +4,10 @@ server:
 spring:
   application:
     name: mfp-workflow
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
   cloud:
     nacos:
       discovery:
@@ -45,6 +49,11 @@ sa-token:
 logging:
   level:
     com.mfp: info
+
+# 流程附件本地存储（分片临时目录 {storage-dir}/chunks/{uploadId}，合并后 {storage-dir}/merged/{fileId}/{fileName}）
+mfp:
+  file:
+    storage-dir: ${FILE_STORAGE_DIR:./data/files}
 
 spring.cloud.openfeign.client.config.orgClient.url: http://localhost:8102
 spring.cloud.openfeign.client.config.authClient.url: http://localhost:8101

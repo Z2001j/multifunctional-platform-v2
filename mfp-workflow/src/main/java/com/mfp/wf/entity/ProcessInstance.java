@@ -24,6 +24,16 @@ public class ProcessInstance {
     private String currentNode;
     private String prevNode;
     private Long formDataId;
+    /** 发起时快照的表单版本 id（表单升级绑定不影响在途实例） */
+    private Long formId;
     private LocalDateTime createdAt;
     private LocalDateTime completedAt;
+
+    /* ---------- 子流程关联（内接子流程挂到触发节点下） ---------- */
+    /** 父实例 ID：INNER 子流程非空 */
+    private String parentInstanceId;
+    /** 根实例 ID：便于任意层级回溯 */
+    private String rootInstanceId;
+    /** 触发该子流程的主流程节点 key */
+    private String triggerNodeKey;
 }

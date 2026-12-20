@@ -50,6 +50,39 @@ public class ProcessModel {
         /** 字段级权限：fieldKey → view/edit 规则（安全红线 FR-WF-12） */
         private Map<String, FieldPermDef> fieldPerm;
         private Integer timeoutHours;
+
+        /* ---------- 节点导航层级（可选，缺省按扁平流程展示） ---------- */
+        /** 父节点 key：填了则该节点作为子节点挂载到父节点下（阶段/子步骤、主节点/子节点） */
+        private String parentKey;
+        /** 展示层级；通常由 parentKey 推导，设计器可显式指定（0=顶层） */
+        private Integer level;
+
+        /* ---------- 子流程规则（可选；任务同意后按条件创建子流程） ---------- */
+        private SubFlowDef subFlow;
+
+        /* ---------- 节点展示属性（可选，设计器保存进 definition.content） ---------- */
+        /** 节点标签文本（如「必审」「可并行」） */
+        private String tag;
+        /** 标签颜色：token 名或色值字符串 */
+        private String tagColor;
+        /** 节点说明（给处理人看的补充描述） */
+        private String description;
+    }
+
+    /**
+     * 子流程定义：任务通过（AGREE）后按 condition 判定是否创建子流程实例。
+     * mode=INNER：挂载到本节点下（导航里先显示子流程单号，再展开其节点）
+     * mode=OUTER：独立流程，不挂到本节点导航下
+     */
+    @Data
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class SubFlowDef {
+        /** 被调用流程的 procKey */
+        private String procKey;
+        /** Aviator 条件表达式，变量=表单数据；空=总是创建 */
+        private String condition;
+        /** INNER / OUTER，默认 INNER */
+        private String mode;
     }
 
     @Data

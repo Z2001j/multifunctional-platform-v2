@@ -7,7 +7,11 @@ import com.mfp.common.BizException;
 import com.mfp.common.ErrorCode;
 import com.mfp.common.PageResult;
 import com.mfp.common.json.JsonUtil;
-import com.mfp.wf.service.WorkflowEngine;
+import com.mfp.wf.engine.FieldPermissionEvaluator;
+import com.mfp.wf.engine.FieldPermissionEvaluator.UserRelation;
+import com.mfp.wf.engine.FormRuleEvaluator;
+import com.mfp.wf.engine.model.ProcessModel;
+import com.mfp.wf.engine.model.ProcessModel.FieldPermDef;
 import com.mfp.wf.entity.*;
 import com.mfp.wf.kafka.WfEventPublisher;
 import com.mfp.wf.mapper.FormDataMapper;
@@ -196,8 +200,29 @@ public class SurveyService {
             throw new BizException(ErrorCode.W_INSTANCE_FINISHED, "问卷已截止");
         }
         ProcessDefinition def = definitionMapper.selectById(instance.getDefinitionId());
+        ProcessModel model = engine.parseModel(def);
+        ProcessModel.NodeDef node = model.node(task.getNodeKey());
 
-        engine.createFormData(def.getFormId(), instance.getId(), task.getId(), data, operatorId);
+        // V1.2 补上写入过滤（evaluator 零改动）：问卷提交不能绕过字段权限
+        Map<String, FieldPermDef> perms = node == null ? null : node.getFieldPerm();
+        UserRelation rel = engine.relationOf(instance, operatorId);
+        Map<String, Object> allowed = FieldPermissionEvaluator.filterForEdit(
+                perms, data, rel, new LinkedHashSet<>());
+
+        // 必填复核：schema 取问卷表单（实例快照版本优先）；键集由 filterForView / filterForEdit 基于 key 种子计算
+        Long formId = engine.formIdOf(instance, def);
+        FormDefinition form = formId == null ? null : formMapper.selectById(formId);
+        Map<String, Object> schema = form == null || form.getSchemaJson() == null
+                ? Map.of() : FormRuleEvaluator.parseSchema(form.getSchemaJson());
+        if (!schema.isEmpty()) {
+            Map<String, Object> seed = new LinkedHashMap<>();
+            for (String key : FormRuleEvaluator.fieldKeys(schema)) seed.put(key, null);
+            Set<String> visibleKeys = FieldPermissionEvaluator.filterForView(perms, seed, rel).keySet();
+            Set<String> editableKeys = FieldPermissionEvaluator.filterForEdit(perms, seed, rel, null).keySet();
+            FormRuleEvaluator.verifyRequired(schema, allowed, visibleKeys, editableKeys);
+        }
+
+        engine.createFormData(formId, instance.getId(), task.getId(), allowed, operatorId);
 
         task.setStatus("AGREED");
         task.setFinishedAt(LocalDateTime.now());

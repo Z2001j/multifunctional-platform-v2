@@ -7,7 +7,13 @@ import com.mfp.common.BizException;
 import com.mfp.common.ErrorCode;
 import com.mfp.common.PageResult;
 import com.mfp.common.json.JsonUtil;
+import com.mfp.api.dto.EmployeeDTO;
+import com.mfp.api.feign.OrgClient;
+import com.mfp.wf.engine.FieldPermissionEvaluator;
+import com.mfp.wf.engine.FieldPermissionEvaluator.UserRelation;
+import com.mfp.wf.engine.FormRuleEvaluator;
 import com.mfp.wf.engine.model.ProcessModel;
+import com.mfp.wf.engine.model.ProcessModel.FieldPermDef;
 import com.mfp.wf.entity.*;
 import com.mfp.wf.mapper.*;
 import lombok.RequiredArgsConstructor;
@@ -36,6 +42,9 @@ public class InstanceQueryService {
     private final SurveyTargetMapper surveyTargetMapper;
     private final FormDefinitionMapper formMapper;
     private final WorkflowEngine engine;
+    private final ProcessAttachmentMapper attachmentMapper;
+    private final WfFileMapper fileMapper;
+    private final OrgClient orgClient;
 
     // ────────────── 列表 ──────────────
     public PageResult<Task> todo(String empId, int pageNum, int pageSize) {
@@ -103,20 +112,286 @@ public class InstanceQueryService {
                 "version", def.getVersion(), "bizType", def.getBizType()));
 
         // 表单数据：按查看者与实例的关系做字段裁剪（未授权字段不出现在响应中）
+        // V1.2：额外补齐「可见但无值」字段的 null，前端 visibleKeys 才能精确等于服务端裁剪结果
         Map<String, Object> data = engine.currentData(instance);
-        Map<String, Object> filtered = engine.viewData(instance, model.node(instance.getCurrentNode()), data, viewerId);
+        Long formId = engine.formIdOf(instance, def);
+        Map<String, Object> schemaMap = formSchemaOf(formId);
+        Map<String, Object> filtered = viewDataWithKeys(
+                instance, model.node(instance.getCurrentNode()), data, viewerId, schemaMap);
         result.put("formData", filtered);
-        if (def.getFormId() != null) {
-            result.put("formSchema", formSchemaOf(def.getFormId()));
+        if (formId != null) {
+            result.put("formSchema", schemaMap);
         }
 
         // 任务与轨迹
         List<Task> tasks = taskMapper.selectList(new LambdaQueryWrapper<Task>()
                 .eq(Task::getInstanceId, instanceId).orderByAsc(Task::getCreatedAt));
         result.put("tasks", tasks);
-        result.put("trace", logMapper.selectList(new LambdaQueryWrapper<InstanceLog>()
-                .eq(InstanceLog::getInstanceId, instanceId).orderByAsc(InstanceLog::getId)));
+        List<InstanceLog> trace = logMapper.selectList(new LambdaQueryWrapper<InstanceLog>()
+                .eq(InstanceLog::getInstanceId, instanceId).orderByAsc(InstanceLog::getId));
+        result.put("trace", trace);
+
+        // 层级节点导航：按 parentKey 构树，内接子流程挂到触发节点下
+        result.put("nodeTree", buildNodeTree(instance, model, tasks, trace, viewerId));
+
+        // 流程基础信息补充：当前处理人 + 申请人姓名（org 不可用时兜底 initiatorId）
+        result.put("currentHandler", currentHandler(tasks, instance));
+        result.put("applicantName", applicantName(instance.getInitiatorId()));
+
+        // 流程附件列表（按节点+字段的引用，倒序）
+        result.put("attachments", attachmentsOf(instance.getId(), model, schemaMap));
+        // 节点记录：按 nodeKey 分组，组内 tasks+trace 合并按时间倒序（最新在上）
+        result.put("nodeRecords", nodeRecords(tasks, trace));
         return result;
+    }
+
+    /**
+     * 节点记录：nodeKey → 该节点的记录数组（tasks + trace 合并，按时间倒序，最新在最上）。
+     * 每条记录带 type(TASK/LOG) 便于前端区分；序号由前端按下标生成。
+     */
+    private Map<String, List<Map<String, Object>>> nodeRecords(List<Task> tasks, List<InstanceLog> trace) {
+        Map<String, List<Map<String, Object>>> grouped = new LinkedHashMap<>();
+        for (InstanceLog log : trace) {
+            String nodeKey = log.getNodeKey() == null ? "" : log.getNodeKey();
+            Map<String, Object> vo = new LinkedHashMap<>();
+            vo.put("type", "LOG");
+            vo.put("id", log.getId());
+            vo.put("nodeKey", log.getNodeKey());
+            vo.put("nodeName", log.getNodeName());
+            vo.put("action", log.getAction());
+            vo.put("operatorId", log.getOperatorId());
+            vo.put("targetId", log.getTargetId());
+            vo.put("opinion", log.getOpinion());
+            vo.put("createdAt", log.getCreatedAt());
+            grouped.computeIfAbsent(nodeKey, k -> new ArrayList<>()).add(vo);
+        }
+        for (Task task : tasks) {
+            String nodeKey = task.getNodeKey() == null ? "" : task.getNodeKey();
+            Map<String, Object> vo = new LinkedHashMap<>();
+            vo.put("type", "TASK");
+            vo.put("id", task.getId());
+            vo.put("nodeKey", task.getNodeKey());
+            vo.put("nodeName", task.getNodeName());
+            vo.put("status", task.getStatus());
+            vo.put("assigneeId", task.getAssigneeId());
+            vo.put("opinion", task.getOpinion());
+            vo.put("finishedAt", task.getFinishedAt());
+            vo.put("createdAt", task.getCreatedAt());
+            grouped.computeIfAbsent(nodeKey, k -> new ArrayList<>()).add(vo);
+        }
+        // 组内按时间倒序（最新在最上）；时间缺失的排最后
+        grouped.values().forEach(list -> list.sort((a, b) -> {
+            LocalDateTime ta = timeOf(a);
+            LocalDateTime tb = timeOf(b);
+            if (ta == null && tb == null) return 0;
+            if (ta == null) return 1;
+            if (tb == null) return -1;
+            return tb.compareTo(ta);
+        }));
+        return grouped;
+    }
+
+    /** 记录时间：优先 finishedAt（任务），否则 createdAt */
+    private LocalDateTime timeOf(Map<String, Object> vo) {
+        Object finished = vo.get("finishedAt");
+        if (finished instanceof LocalDateTime t) return t;
+        Object created = vo.get("createdAt");
+        return created instanceof LocalDateTime t ? t : null;
+    }
+
+    // ────────────── 详情扩展：当前处理人 / 申请人 / 附件 ──────────────
+
+    /** 当前处理人：currentNode 上 PENDING 任务的 assigneeId，多个逗号拼接，无则 null */
+    private String currentHandler(List<Task> tasks, ProcessInstance instance) {
+        String current = instance.getCurrentNode();
+        if (current == null) return null;
+        String joined = tasks.stream()
+                .filter(t -> "PENDING".equals(t.getStatus()) && current.equals(t.getNodeKey()))
+                .map(Task::getAssigneeId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .collect(Collectors.joining(","));
+        return joined.isEmpty() ? null : joined;
+    }
+
+    /** 申请人姓名：调用 mfp-org 取档案姓名，失败或不存在时用 initiatorId 兜底 */
+    private String applicantName(String initiatorId) {
+        if (initiatorId == null || initiatorId.isBlank()) return null;
+        try {
+            var resp = orgClient.getEmployee(initiatorId);
+            if (resp != null && resp.isSuccess() && resp.getData() != null) {
+                EmployeeDTO emp = resp.getData();
+                if (emp.getName() != null && !emp.getName().isBlank()) return emp.getName();
+            }
+        } catch (Exception e) {
+            log.debug("查询申请人姓名失败，降级为 initiatorId: {}", initiatorId, e);
+        }
+        return initiatorId;
+    }
+
+    /**
+     * 流程附件列表：读 wf_process_attachment，补齐 nodeName / fileName / fieldLabel。
+     * 排序：uploadedAt 倒序（最新在最上）。
+     */
+    private List<Map<String, Object>> attachmentsOf(String instanceId, ProcessModel model,
+                                                    Map<String, Object> schemaMap) {
+        List<ProcessAttachment> rows = attachmentMapper.selectList(
+                new LambdaQueryWrapper<ProcessAttachment>()
+                        .eq(ProcessAttachment::getInstanceId, instanceId)
+                        .orderByDesc(ProcessAttachment::getUploadedAt)
+                        .orderByDesc(ProcessAttachment::getId));
+        if (rows.isEmpty()) return List.of();
+
+        List<Long> fileIds = rows.stream().map(ProcessAttachment::getFileId)
+                .filter(Objects::nonNull).distinct().toList();
+        Map<Long, WfFile> fileMap = new LinkedHashMap<>();
+        if (!fileIds.isEmpty()) {
+            for (WfFile f : fileMapper.selectList(new LambdaQueryWrapper<WfFile>()
+                    .in(WfFile::getId, fileIds))) {
+                fileMap.put(f.getId(), f);
+            }
+        }
+
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (ProcessAttachment a : rows) {
+            WfFile f = a.getFileId() == null ? null : fileMap.get(a.getFileId());
+            Map<String, Object> vo = new LinkedHashMap<>();
+            vo.put("id", a.getId());
+            vo.put("fileId", a.getFileId());
+            vo.put("fileName", f == null ? null : f.getFileName());
+            vo.put("fileType", f == null ? null : f.getFileType());
+            vo.put("fileSize", f == null ? null : f.getFileSize());
+            vo.put("nodeKey", a.getNodeKey());
+            vo.put("nodeName", nodeNameOf(model, a.getNodeKey()));
+            vo.put("fieldKey", a.getFieldKey());
+            vo.put("fieldLabel", fieldLabelOf(schemaMap, a.getFieldKey()));
+            vo.put("uploaderId", a.getUploaderId());
+            vo.put("uploadedAt", a.getUploadedAt());
+            result.add(vo);
+        }
+        return result;
+    }
+
+    /** 节点名：从模型取，取不到回退 nodeKey */
+    private String nodeNameOf(ProcessModel model, String nodeKey) {
+        if (nodeKey == null) return null;
+        ProcessModel.NodeDef def = model == null || model.getNodes() == null ? null : model.node(nodeKey);
+        if (def == null || def.getName() == null || def.getName().isBlank()) return nodeKey;
+        return def.getName();
+    }
+
+    /** 字段名：从 formSchema 的 fields 里取 label，取不到回退 fieldKey */
+    private String fieldLabelOf(Map<String, Object> schemaMap, String fieldKey) {
+        if (fieldKey == null) return null;
+        for (Map<String, Object> field : FormRuleEvaluator.fieldsOf(schemaMap)) {
+            if (fieldKey.equals(String.valueOf(field.get("key")))) {
+                return FormRuleEvaluator.fieldLabel(field, fieldKey);
+            }
+        }
+        return fieldKey;
+    }
+
+    /**
+     * 构建层级节点导航树。
+     * - 节点按定义顺序 + parentKey 组成多层级（阶段/子步骤、主节点/子节点）；
+     * - 状态由 trace（已流转）与 instance.currentNode（当前）推导；
+     * - 内接子流程（parent_instance_id = 本实例）挂到 trigger_node_key 对应节点下，
+     *   多个子流程先以「单号」为一级，再递归展开其节点树。
+     */
+    private List<Map<String, Object>> buildNodeTree(ProcessInstance instance, ProcessModel model,
+                                                    List<Task> tasks, List<InstanceLog> trace,
+                                                    String viewerId) {
+        Set<String> traced = trace.stream().map(InstanceLog::getNodeKey)
+                .filter(Objects::nonNull).collect(Collectors.toSet());
+        String current = instance.getCurrentNode();
+        boolean terminated = "TERMINATED".equals(instance.getStatus());
+
+        // 节点 key → 树节点
+        Map<String, Map<String, Object>> byKey = new LinkedHashMap<>();
+        for (ProcessModel.NodeDef n : model.getNodes()) {
+            Map<String, Object> vo = new LinkedHashMap<>();
+            vo.put("key", n.getKey());
+            vo.put("name", n.getName());
+            vo.put("type", n.getType());
+            String status = terminated ? "TERMINATED"
+                    : (n.getKey().equals(current) ? "CURRENT"
+                    : (traced.contains(n.getKey()) ? "DONE" : "WAIT"));
+            vo.put("status", status);
+            vo.put("parentKey", n.getParentKey());
+            vo.put("level", n.getLevel());
+            vo.put("tag", n.getTag());
+            vo.put("tagColor", n.getTagColor());
+            vo.put("description", n.getDescription());
+            vo.put("children", new ArrayList<Map<String, Object>>());
+            byKey.put(n.getKey(), vo);
+        }
+        // 按 parentKey 组装父子关系
+        List<Map<String, Object>> roots = new ArrayList<>();
+        for (ProcessModel.NodeDef n : model.getNodes()) {
+            Map<String, Object> vo = byKey.get(n.getKey());
+            Map<String, Object> parent = n.getParentKey() == null ? null : byKey.get(n.getParentKey());
+            if (parent != null) ((List<Map<String, Object>>) parent.get("children")).add(vo);
+            else roots.add(vo);
+        }
+
+        // 内接子流程：挂到触发节点下；多个先显示单号层级
+        List<ProcessInstance> children = instanceMapper.selectList(new LambdaQueryWrapper<ProcessInstance>()
+                .eq(ProcessInstance::getParentInstanceId, instance.getId())
+                .orderByAsc(ProcessInstance::getCreatedAt));
+        Map<String, List<ProcessInstance>> byTrigger = children.stream()
+                .collect(Collectors.groupingBy(ProcessInstance::getTriggerNodeKey,
+                        LinkedHashMap::new, Collectors.toList()));
+        byTrigger.forEach((triggerKey, subs) -> {
+            Map<String, Object> anchor = byKey.get(triggerKey);
+            List<Map<String, Object>> target = anchor == null ? roots
+                    : (List<Map<String, Object>>) anchor.get("children");
+            for (ProcessInstance sub : subs) {
+                Map<String, Object> group = new LinkedHashMap<>();
+                group.put("key", sub.getId());
+                group.put("name", sub.getId());          // 单号作为一级
+                group.put("type", "SUBFLOW");
+                group.put("status", sub.getStatus());
+                group.put("title", sub.getTitle());
+                group.put("instanceId", sub.getId());
+                group.put("children", subNodeTree(sub, viewerId));
+                target.add(group);
+            }
+        });
+        return roots;
+    }
+
+    /** 递归构建子流程自身的节点树（已办结/运行中节点按子流程 trace 判定） */
+    private List<Map<String, Object>> subNodeTree(ProcessInstance sub, String viewerId) {
+        ProcessDefinition subDef = definitionMapper.selectById(sub.getDefinitionId());
+        if (subDef == null) return List.of();
+        ProcessModel model = engine.parseModel(subDef);
+        List<InstanceLog> subTrace = logMapper.selectList(new LambdaQueryWrapper<InstanceLog>()
+                .eq(InstanceLog::getInstanceId, sub.getId()).orderByAsc(InstanceLog::getId));
+        Set<String> traced = subTrace.stream().map(InstanceLog::getNodeKey)
+                .filter(Objects::nonNull).collect(Collectors.toSet());
+        Map<String, Map<String, Object>> byKey = new LinkedHashMap<>();
+        for (ProcessModel.NodeDef n : model.getNodes()) {
+            Map<String, Object> vo = new LinkedHashMap<>();
+            vo.put("key", n.getKey());
+            vo.put("name", n.getName());
+            vo.put("type", n.getType());
+            vo.put("status", n.getKey().equals(sub.getCurrentNode()) ? "CURRENT"
+                    : (traced.contains(n.getKey()) ? "DONE" : "WAIT"));
+            vo.put("parentKey", n.getParentKey());
+            vo.put("tag", n.getTag());
+            vo.put("tagColor", n.getTagColor());
+            vo.put("description", n.getDescription());
+            vo.put("children", new ArrayList<Map<String, Object>>());
+            byKey.put(n.getKey(), vo);
+        }
+        List<Map<String, Object>> roots = new ArrayList<>();
+        for (ProcessModel.NodeDef n : model.getNodes()) {
+            Map<String, Object> vo = byKey.get(n.getKey());
+            Map<String, Object> parent = n.getParentKey() == null ? null : byKey.get(n.getParentKey());
+            if (parent != null) ((List<Map<String, Object>>) parent.get("children")).add(vo);
+            else roots.add(vo);
+        }
+        return roots;
     }
 
     /** 任务处理页数据：schema + 已裁剪数据 + 可用按钮 + 轨迹（FR-RUN-05） */
@@ -141,17 +416,37 @@ public class InstanceQueryService {
         }
 
         Map<String, Object> data = engine.currentData(instance);
-        Map<String, Object> filtered = engine.viewData(instance, node, data, viewerId);
+        Map<String, Object> schemaMap = node != null && node.getFormKey() != null
+                ? formSchemaByKey(node.getFormKey()) : formSchemaOf(engine.formIdOf(instance, def));
+        Map<String, Object> filtered = viewDataWithKeys(instance, node, data, viewerId, schemaMap);
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("task", task);
         result.put("instance", instance);
         result.put("definition", Map.of("name", def.getName(), "version", def.getVersion()));
-        result.put("formSchema", node != null && node.getFormKey() != null
-                ? formSchemaByKey(node.getFormKey()) : formSchemaOf(def.getFormId()));
+        result.put("formSchema", schemaMap);
         result.put("formData", filtered);
         result.put("trace", logMapper.selectList(new LambdaQueryWrapper<InstanceLog>()
                 .eq(InstanceLog::getInstanceId, instance.getId()).orderByAsc(InstanceLog::getId)));
+        return result;
+    }
+
+    /**
+     * 读取裁剪 + 可见空字段补 null（V1.2 U1）：
+     * schema 与响应 key 集合均不变，只在 formData 内补上「可见但无值」的键。
+     * 前端 visibleKeys = Object.keys(modelValue) 因此精确等于服务端裁剪结果。
+     */
+    private Map<String, Object> viewDataWithKeys(ProcessInstance instance, ProcessModel.NodeDef node,
+                                                  Map<String, Object> data, String viewerId,
+                                                  Map<String, Object> schemaMap) {
+        Map<String, Object> seed = new LinkedHashMap<>();
+        for (String key : FormRuleEvaluator.fieldKeys(schemaMap)) seed.put(key, null);
+        Map<String, FieldPermDef> perms = node == null ? null : node.getFieldPerm();
+        UserRelation rel = engine.relationOf(instance, viewerId);
+        Map<String, Object> visible = FieldPermissionEvaluator.filterForView(perms, seed, rel);
+
+        Map<String, Object> result = new LinkedHashMap<>(engine.viewData(instance, node, data, viewerId));
+        for (String key : visible.keySet()) result.putIfAbsent(key, null);
         return result;
     }
 

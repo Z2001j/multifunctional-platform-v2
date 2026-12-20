@@ -2,11 +2,11 @@
   <div class="page-card">
     <!-- 搜索区 -->
     <div class="toolbar-search">
-      <el-input v-model="query.keyword" placeholder="姓名/工号/长短工号/手机号" style="width:220px" clearable @keyup.enter="load" />
-      <el-select v-model="query.status" style="width:120px" clearable placeholder="状态">
+      <el-input v-model="query.keyword" placeholder="姓名/工号/长短工号/手机号"  class="u-w-220px" clearable @keyup.enter="load" />
+      <el-select v-model="query.status"  class="u-w-120px" clearable placeholder="状态">
         <el-option label="在职" value="ACTIVE" /><el-option label="待分配" value="WAIT_ASSIGN" /><el-option label="离职" value="RESIGNED" />
       </el-select>
-      <el-select v-model="query.deptId" style="width:180px" clearable placeholder="部门（含子部门）">
+      <el-select v-model="query.deptId"  class="u-w-180px" clearable placeholder="部门（含子部门）">
         <el-option v-for="d in flatDepts" :key="d.id" :label="d.label" :value="d.id" />
       </el-select>
       <el-button type="primary" @click="load">查询</el-button>
@@ -17,15 +17,15 @@
     <div class="toolbar">
       <div>
         <el-button type="primary" @click="openCreate" v-if="can('emp:create')">＋ 新增员工</el-button>
-        <el-button @click="$router.push('/org/import')">📥 导入导出</el-button>
-        <el-button @click="$router.push('/org/change-no')">🔁 批量换工号</el-button>
+        <el-button @click="$router.push('/org/import')"><AppIcon name="Download" class="u-mr-1" />导入导出</el-button>
+        <el-button @click="$router.push('/org/change-no')"><AppIcon name="RefreshRight" class="u-mr-1" />批量换工号</el-button>
       </div>
     </div>
 
     <!-- 列表 -->
-    <el-table :data="rows" v-loading="loading" stripe>
+    <el-table empty-text="暂无数据" :data="rows" v-loading="loading" stripe>
       <el-table-column label="长工号" min-width="180">
-        <template #default="{ row }"><span class="mono" style="font-weight:600">{{ row.longNo }}</span></template>
+        <template #default="{ row }"><span class="mono u-font-semibold">{{ row.longNo }}</span></template>
       </el-table-column>
       <el-table-column label="姓名（短工号）" min-width="150">
         <template #default="{ row }">{{ row.name }}（<span class="mono">{{ row.shortNo }}</span>）</template>
@@ -49,7 +49,7 @@
         </template>
       </el-table-column>
     </el-table>
-    <el-pagination style="justify-content:flex-end;margin-top:12px" background layout="total, prev, pager, next"
+    <el-pagination  class="u-justify-end u-mt-3" background layout="total, prev, pager, next"
                    :total="total" :page-size="query.pageSize" v-model:current-page="query.pageNum" @current-change="load" />
 
     <!-- 新增/编辑抽屉 -->
@@ -66,10 +66,10 @@
         <el-form-item label="手机号码"><el-input v-model="editForm.phone" placeholder="全平台唯一" /></el-form-item>
         <el-form-item label="邮箱"><el-input v-model="editForm.email" placeholder="全平台唯一" /></el-form-item>
         <el-form-item label="部门">
-          <el-tree-select v-model="editForm.deptId" :data="deptTreeData" check-strictly style="width:100%" placeholder="选择部门" />
+          <el-tree-select v-model="editForm.deptId" :data="deptTreeData" check-strictly  class="u-w-full" placeholder="选择部门" />
         </el-form-item>
         <el-form-item label="岗位">
-          <el-select v-model="editForm.positionId" style="width:100%" clearable placeholder="选择岗位">
+          <el-select v-model="editForm.positionId"  class="u-w-full" clearable placeholder="选择岗位">
             <el-option v-for="p in posList" :key="p.id" :label="p.name" :value="p.id" />
           </el-select>
         </el-form-item>
@@ -82,16 +82,16 @@
     </el-drawer>
 
     <!-- 录入成功结果 -->
-    <el-dialog v-model="createdDialog" title="✅ 员工录入成功" width="520">
+    <el-dialog v-model="createdDialog" title="员工录入成功" width="520">
       <el-descriptions :column="1" border>
         <el-descriptions-item label="平台人员ID"><span class="mono">{{ created?.empId }}</span>（终身不变）</el-descriptions-item>
         <el-descriptions-item label="工号"><span class="mono">{{ created?.empNoDisplay }}</span></el-descriptions-item>
         <el-descriptions-item label="长工号"><span class="mono">{{ created?.longNo }}</span></el-descriptions-item>
         <el-descriptions-item label="短工号（账号）"><span class="mono">{{ created?.shortNo }}</span></el-descriptions-item>
         <el-descriptions-item label="初始密码"><span class="mono">{{ created?.initPassword }}</span>
-          <el-tag type="warning" size="small" style="margin-left:6px">仅展示一次</el-tag></el-descriptions-item>
+          <el-tag type="warning" size="small"  class="u-ml-1">仅展示一次</el-tag></el-descriptions-item>
       </el-descriptions>
-      <el-alert type="info" :closable="false" style="margin-top:10px"
+      <el-alert type="info" :closable="false"  class="u-mt-10px"
                 title="首次登录将强制修改初始密码；短工号 = 姓氏拼音首字母 + 唯一工号，天然不会冲突。" />
       <template #footer>
         <el-button type="primary" @click="createdDialog = false">继续录入</el-button>
@@ -101,11 +101,11 @@
     <!-- 详情抽屉 -->
     <el-drawer v-model="detailDrawer" title="员工详情" size="620px" destroy-on-close>
       <template v-if="detail">
-        <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px">
-          <el-avatar :size="52" style="background:#2563EB;font-size:20px">{{ detail.name?.[0] }}</el-avatar>
+        <div  class="u-flex u-items-center u-gap-14px u-mb-16px">
+          <el-avatar :size="52"  class="u-bg-brand u-text-xl">{{ detail.name?.[0] }}</el-avatar>
           <div>
-            <div style="font-size:16px;font-weight:700">{{ detail.name }}
-              <el-tag :type="statusType(detail.status)" size="small" style="margin-left:6px">{{ statusText(detail.status) }}</el-tag>
+            <div  class="u-text-md u-font-bold">{{ detail.name }}
+              <el-tag :type="statusType(detail.status)" size="small"  class="u-ml-1">{{ statusText(detail.status) }}</el-tag>
             </div>
             <div class="muted mono">{{ detail.longNo }} · 平台人员ID {{ detail.id }}</div>
           </div>
@@ -123,18 +123,18 @@
             </el-descriptions>
           </el-tab-pane>
           <el-tab-pane :label="`换号历史（${noHistoryList.length}）`" name="no">
-            <el-table :data="noHistoryList" size="small">
+            <el-table empty-text="暂无数据" :data="noHistoryList" size="small">
               <el-table-column label="旧工号 → 新工号">
                 <template #default="{ row }"><span class="mono">{{ pad(row.oldEmpNo) }} → {{ pad(row.newEmpNo) }}</span></template>
               </el-table-column>
               <el-table-column prop="reason" label="原因" />
-              <el-table-column prop="createdAt" label="时间" width="160" />
+              <el-table-column prop="createdAt" label="时间" width="160" :formatter="dateTimeFormatter" />
             </el-table>
-            <el-alert type="info" :closable="false" style="margin-top:8px"
+            <el-alert type="info" :closable="false"  class="u-mt-2"
                       title="换号记录不可删除；工号逐个递增且永不复用，旧短工号不会再被占用。" />
           </el-tab-pane>
           <el-tab-pane :label="`转岗历史（${transferList.length}）`" name="transfer">
-            <el-table :data="transferList" size="small">
+            <el-table empty-text="暂无数据" :data="transferList" size="small">
               <el-table-column label="变更">
                 <template #default="{ row }">{{ deptNameOf(row.oldDeptId) }} → {{ deptNameOf(row.newDeptId) }}</template>
               </el-table-column>
@@ -153,13 +153,13 @@
           <el-descriptions-item label="当前长工号"><span class="mono">{{ target.longNo }}</span></el-descriptions-item>
           <el-descriptions-item label="当前短工号（账号）"><span class="mono">{{ target.shortNo }}</span></el-descriptions-item>
         </el-descriptions>
-        <el-form style="margin-top:12px" label-width="90px">
+        <el-form  class="u-mt-3" label-width="90px">
           <el-form-item label="新工号">
             <el-input v-model="changeNoForm.newEmpNo" placeholder="留空自动取下一个可用号" />
           </el-form-item>
           <el-alert v-if="previewNo" type="warning" :closable="false"
                     :title="`换号后：长工号 ${pinyinPreview} ${previewNo}　短工号 ${initialPreview}${previewNo}`" />
-          <el-form-item label="换号原因" required style="margin-top:12px">
+          <el-form-item label="换号原因" required  class="u-mt-3">
             <el-input v-model="changeNoForm.reason" type="textarea" />
           </el-form-item>
         </el-form>
@@ -175,6 +175,7 @@
 </template>
 
 <script setup lang="ts">
+import AppIcon from '../../components/AppIcon.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
@@ -182,6 +183,7 @@ import {
   empNoHistory, empTransferHistory, deptTree, positions
 } from '../../api'
 import { useAuthStore } from '../../stores/auth'
+import { dateTimeFormatter } from '../../utils/format'
 
 const authStore = useAuthStore()
 const can = (code: string) => authStore.hasPerm(code)
