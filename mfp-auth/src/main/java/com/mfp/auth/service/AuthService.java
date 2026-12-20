@@ -2,6 +2,7 @@ package com.mfp.auth.service;
 
 import cn.dev33.satoken.stp.StpUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.mfp.api.dto.EmployeeDTO;
 import com.mfp.api.feign.OrgClient;
 import com.mfp.auth.config.StpInterfaceImpl;
@@ -41,8 +42,8 @@ public class AuthService {
     public LoginResult login(String loginName, String password, String ip) {
         Account acc = accountMapper.selectOne(new LambdaQueryWrapper<Account>()
                 .eq(Account::getLoginName, loginName.trim().toLowerCase()));
-        logLogin(loginName, acc, false, ip, "账号不存在或已失效");
         if (acc == null) {
+            logLogin(loginName, null, false, ip, "账号不存在或已失效");
             throw new BizException(ErrorCode.A_PASSWORD_WRONG, "账号不存在或已失效");
         }
         if ("DISABLED".equals(acc.getStatus())) {
@@ -62,7 +63,7 @@ public class AuthService {
                 acc.setLockUntil(LocalDateTime.now().plusMinutes(LOCK_MINUTES));
                 acc.setFailCount(0);
             }
-            accountMapper.updateById(acc);
+            writeLoginState(acc);
             logLogin(loginName, acc, false, ip, "密码错误");
             throw new BizException(ErrorCode.A_PASSWORD_WRONG,
                     "密码错误，还可尝试 " + (MAX_FAIL - fails) + " 次");
@@ -74,7 +75,7 @@ public class AuthService {
         acc.setLastLoginAt(LocalDateTime.now());
         acc.setLastLoginIp(ip);
         acc.setUpdatedAt(LocalDateTime.now());
-        accountMapper.updateById(acc);
+        writeLoginState(acc);
 
         StpUtil.login(acc.getEmpId());
         // 权限快照写入共享会话（所有服务经 Redis 读取，避免逐服务查询）
@@ -141,7 +142,23 @@ public class AuthService {
         acc.setPasswordHash(encoder.encode(newPassword));
         acc.setPwdChanged(true);
         acc.setUpdatedAt(LocalDateTime.now());
-        accountMapper.updateById(acc);
+        accountMapper.update(null, new LambdaUpdateWrapper<Account>()
+                .eq(Account::getId, acc.getId())
+                .set(Account::getPasswordHash, acc.getPasswordHash())
+                .set(Account::getPwdChanged, acc.getPwdChanged())
+                .set(Account::getUpdatedAt, acc.getUpdatedAt()));
+    }
+
+    /** 登录只回写状态列（失败次数/锁定/最近登录）。
+     *  不能 updateById 整行回写：校验密码期间（BCrypt 约 100ms）若并发了换工号或改密，旧登录名/旧密码会被写回去。 */
+    private void writeLoginState(Account acc) {
+        accountMapper.update(null, new LambdaUpdateWrapper<Account>()
+                .eq(Account::getId, acc.getId())
+                .set(Account::getFailCount, acc.getFailCount())
+                .set(Account::getLockUntil, acc.getLockUntil())
+                .set(Account::getLastLoginAt, acc.getLastLoginAt())
+                .set(Account::getLastLoginIp, acc.getLastLoginIp())
+                .set(Account::getUpdatedAt, acc.getUpdatedAt()));
     }
 
     public void logout() {

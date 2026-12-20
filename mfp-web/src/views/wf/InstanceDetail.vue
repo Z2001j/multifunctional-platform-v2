@@ -135,6 +135,7 @@ import FormRenderer from '../../components/FormRenderer.vue'
 import { toAppError, type AppError } from '../../utils/error'
 import { coerceCheckbox, normalizeSchema } from '../../utils/formSchema'
 import { fmtDateTime } from '../../utils/format'
+import { downloadWithToken } from '../../utils/download'
 
 const props = withDefaults(defineProps<{
   standalone?: boolean
@@ -296,24 +297,7 @@ const doTerminate = async () => {
 }
 
 function downloadFile(row: any): void {
-  const token = localStorage.getItem('mfp_token') || ''
-  const url = `/api/web/wf/files/${row.fileId}/download`
-  fetch(url, { headers: token ? { Authorization: token } : {} })
-    .then(resp => {
-      if (!resp.ok) throw new Error('下载失败')
-      return resp.blob()
-    })
-    .then(blob => {
-      const objUrl = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = objUrl
-      a.download = row.fileName || `file-${row.fileId}`
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      URL.revokeObjectURL(objUrl)
-    })
-    .catch(() => ElMessage.error('文件下载失败'))
+  void downloadWithToken(`/api/web/wf/files/${row.fileId}/download`, row.fileName || `file-${row.fileId}`)
 }
 
 watch(() => route.params.instanceId, () => { void load() })

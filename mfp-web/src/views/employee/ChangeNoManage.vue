@@ -2,16 +2,16 @@
   <div class="page-card">
     <div class="toolbar">
       <div>
-        <el-button type="primary" @click="singleDialog = true" v-if="can('emp:change-no')"><AppIcon name="RefreshRight" class="u-mr-1" />单个换工号</el-button>
+        <el-button type="primary" @click="openSingle" v-if="can('emp:change-no')"><AppIcon name="RefreshRight" class="u-mr-1" />单个换工号</el-button>
         <el-button @click="wizardVisible = true" v-if="can('emp:batch-change-no')"><AppIcon name="Notebook" class="u-mr-1" />批量换工号</el-button>
       </div>
       <span class="muted">换号记录不可删除；工号逐个递增且永不复用</span>
     </div>
 
-    <!-- 记录列表 -->
+    <!-- 记录列表：全公司换号记录（单个 + 批量），服务端已带员工与操作人姓名 -->
     <el-table empty-text="暂无数据" :data="history" v-loading="loading" stripe>
       <el-table-column label="员工" min-width="170">
-        <template #default="{ row }">{{ row.empName }}<div class="muted mono">{{ row.empLongNo }}</div></template>
+        <template #default="{ row }">{{ row.empName || row.empId }}<div class="muted mono">{{ row.newLongNo }}</div></template>
       </el-table-column>
       <el-table-column label="旧工号 → 新工号">
         <template #default="{ row }"><span class="mono">{{ pad(row.oldEmpNo) }} → <b>{{ pad(row.newEmpNo) }}</b></span></template>
@@ -24,10 +24,12 @@
           <el-tag size="small" :type="row.batchNo ? 'info' : 'primary'">{{ row.batchNo ? '批量' : '单个' }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="reason" label="原因" min-width="140" />
-      <el-table-column prop="operatorId" label="操作人" width="120" />
+      <el-table-column prop="reason" label="原因" min-width="140" show-overflow-tooltip />
+      <el-table-column label="操作人" width="120">
+        <template #default="{ row }">{{ row.operatorName || row.operatorId || '—' }}</template>
+      </el-table-column>
       <el-table-column prop="createdAt" label="时间" width="170" :formatter="dateTimeFormatter" />
-      <el-table-column prop="batchNo" label="批次号" width="170" />
+      <el-table-column prop="batchNo" label="批次号" width="170" show-overflow-tooltip />
     </el-table>
     <el-pagination background layout="total, prev, pager, next"  class="u-justify-end u-mt-3"
                    :total="total" :page-size="query.pageSize" v-model:current-page="query.pageNum" @current-change="load" />
@@ -35,9 +37,9 @@
     <!-- 单个换号 -->
     <el-dialog v-model="singleDialog" title="单个换工号" width="520" destroy-on-close>
       <el-form label-width="90px">
-        <el-form-item label="员工长工号">
+        <el-form-item label="员工">
           <el-select v-model="single.empId" filterable remote :remote-method="searchEmp"  class="u-w-full" placeholder="输入姓名或工号搜索">
-            <el-option v-for="e in empOptions" :key="e.id" :label="e.longNo" :value="e.id" />
+            <el-option v-for="e in empOptions" :key="e.empId" :label="`${e.name}（${e.longNo}）`" :value="e.empId" />
           </el-select>
         </el-form-item>
         <el-form-item label="新工号"><el-input v-model="single.newEmpNo" placeholder="留空自动取下一个可用号" /></el-form-item>
@@ -133,9 +135,10 @@ import AppIcon from '../../components/AppIcon.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { UploadFilled } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import { batchValidateChangeNo, batchExecuteChangeNo, importTemplateUrl, empSearch } from '../../api'
+import { batchValidateChangeNo, batchExecuteChangeNo, importTemplateUrl, empSearch, empChangeNo, changeNoRecords } from '../../api'
 import { useAuthStore } from '../../stores/auth'
 import { dateTimeFormatter } from '../../utils/format'
+import { downloadWithToken } from '../../utils/download'
 
 const authStore = useAuthStore()
 const can = (code: string) => authStore.hasPerm(code)
@@ -166,20 +169,20 @@ const pad = (n: any) => String(n).padStart(8, '0')
 const load = async () => {
   loading.value = true
   try {
-    // 换号记录：查询全部员工的换号历史聚合（演示：取最近员工的历史合并）
-    const data: any = await importTasks('BATCH_CHANGE_NO')
-    const merged: any[] = []
-    for (const t of (data || []).slice(0, 5)) {
-      const r = t.payload ? JSON.parse(t.payload) : []
-      for (const row of r) if (row.ok) merged.push({ ...row, batchNo: t.batchNo })
-    }
-    history.value = merged
-    total.value = merged.length
+    // 全公司换号记录（单个 + 批量），服务端分页并带员工/操作人姓名
+    const d: any = await changeNoRecords(query)
+    history.value = d.list
+    total.value = d.total
   } finally {
     loading.value = false
   }
 }
 
+const openSingle = () => {
+  Object.assign(single, { empId: '', newEmpNo: '', reason: '' })
+  empOptions.value = []
+  singleDialog.value = true
+}
 const searchEmp = async (kw: string) => {
   if (!kw) return
   empOptions.value = await empSearch(kw) as any
@@ -187,14 +190,15 @@ const searchEmp = async (kw: string) => {
 const doSingle = async () => {
   if (!single.empId) return ElMessage.warning('请选择员工')
   if (!single.reason?.trim()) return ElMessage.warning('换号原因必填')
-  const { empChangeNo } = await import('../../api')
   await empChangeNo(single.empId, { newEmpNo: single.newEmpNo ? Number(single.newEmpNo) : null, reason: single.reason })
   ElMessage.success('换号成功')
   singleDialog.value = false
+  query.pageNum = 1
   load()
 }
 
-const downloadTemplate = () => window.open(importTemplateUrl('BATCH_CHANGE_NO'))
+// 模板接口需要登录态，不能用 window.open（不带令牌会打开一个 10003 的 JSON 页面）
+const downloadTemplate = () => downloadWithToken(importTemplateUrl('BATCH_CHANGE_NO'), '批量换工号模板.xlsx')
 const onFileChange = (f: any) => { file.value = f.raw }
 const doValidate = async () => {
   validating.value = true

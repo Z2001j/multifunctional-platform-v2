@@ -116,4 +116,25 @@ class EmployeeStateFlowTest {
         verify(publishers).publishOrgEvent(event.capture());
         assertEquals(OrgEvent.EMP_RESIGN_CANCELLED, event.getValue().getType());
     }
+
+    @Test
+    void pendingTodoCount_returnsWorkflowCount() {
+        when(wfClient.todoCount("10000000001")).thenReturn(R.ok(3L));
+
+        assertEquals(3L, service.pendingTodoCount("10000000001"));
+    }
+
+    @Test
+    void pendingTodoCount_workflowDown_returnsZero() {
+        when(wfClient.todoCount("10000000001")).thenThrow(new IllegalStateException("wf down"));
+
+        assertEquals(0L, service.pendingTodoCount("10000000001"));
+    }
+
+    @Test
+    void pendingTodoCount_emptyResponse_returnsZero() {
+        when(wfClient.todoCount("10000000001")).thenReturn(null);
+
+        assertEquals(0L, service.pendingTodoCount("10000000001"));
+    }
 }

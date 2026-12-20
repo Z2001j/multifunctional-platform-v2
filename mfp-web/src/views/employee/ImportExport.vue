@@ -86,6 +86,7 @@ import { UploadFilled } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { importValidate, importExecute, importTemplateUrl, importTasks } from '../../api'
 import { dateTimeFormatter } from '../../utils/format'
+import { downloadWithToken } from '../../utils/download'
 
 const tab = ref('import')
 const file = ref<File | null>(null)
@@ -101,7 +102,8 @@ const okRows = computed(() => report.value.filter(r => r.ok))
 const okCount = computed(() => okRows.value.length)
 const failCount = computed(() => report.value.filter(r => !r.ok).length)
 
-const downloadTemplate = (bizType: string) => window.open(importTemplateUrl(bizType))
+// 模板接口需要登录态，不能用 window.open（不带令牌会打开一个 10003 的 JSON 页面）
+const downloadTemplate = (bizType: string) => downloadWithToken(importTemplateUrl(bizType), '员工导入模板.xlsx')
 const onFileChange = (f: any) => { file.value = f.raw }
 const doValidate = async (bizType: string) => {
   busy.value = true

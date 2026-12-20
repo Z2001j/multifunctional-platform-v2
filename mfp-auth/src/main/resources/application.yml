@@ -35,6 +35,10 @@ spring:
         spring.json.trusted.packages: com.mfp.*
         spring.json.value.default.type: com.mfp.common.web.AuditEvent
 
+mfp:
+  # 服务间调用 /api/open/** 的内部令牌；生产必须用环境变量注入，留空则不校验（仅限本地直连开发）
+  internal-token: ${MFP_INTERNAL_TOKEN:}
+
 sa-token:
   token-name: Authorization
   timeout: 28800        # 8 小时无操作过期（FR-AUTH-05）

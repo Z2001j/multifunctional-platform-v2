@@ -7,6 +7,8 @@ import com.mfp.auth.entity.LoginLog;
 import com.mfp.auth.entity.Permission;
 import com.mfp.auth.entity.Role;
 import com.mfp.auth.service.SysAdminService;
+import com.mfp.common.BizException;
+import com.mfp.common.ErrorCode;
 import com.mfp.common.R;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -53,7 +55,7 @@ public class SysController {
     @PostMapping("/roles/{id}/permissions")
     @SaCheckPermission("sys:role:manage")
     public R<Void> bindPermissions(@PathVariable Long id, @RequestBody Map<String, List<Long>> body) {
-        service.bindPermissions(id, body.getOrDefault("permIds", List.of()));
+        service.bindPermissions(id, required(body.get("permIds"), "permIds"));
         return R.ok();
     }
 
@@ -62,11 +64,21 @@ public class SysController {
         return R.ok(service.permissionsOfRole(id));
     }
 
+    /** 覆盖式绑定：字段名取 empIds，兼容曾经传 userIds 的前端（否则会被当成空列表，把角色下的人全部移除） */
     @PostMapping("/roles/{id}/users")
     @SaCheckPermission("sys:role:manage")
     public R<Void> bindUsers(@PathVariable Long id, @RequestBody Map<String, List<String>> body) {
-        service.bindUsers(id, body.getOrDefault("empIds", List.of()));
+        List<String> empIds = body.containsKey("empIds") ? body.get("empIds") : body.get("userIds");
+        service.bindUsers(id, required(empIds, "empIds"));
         return R.ok();
+    }
+
+    /** 覆盖式绑定必须显式带清单：缺字段时拒绝，避免一次误调用把角色下的权限/人员全部清空 */
+    private static <T> List<T> required(List<T> list, String field) {
+        if (list == null) {
+            throw new BizException(ErrorCode.PARAM_ERROR, field + " 必填");
+        }
+        return list;
     }
 
     @GetMapping("/roles/{id}/users")

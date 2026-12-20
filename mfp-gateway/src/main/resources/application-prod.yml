@@ -11,16 +11,16 @@ spring:
       routes:
         - id: auth
           uri: lb://mfp-auth
-          predicates: [ "Path=/api/web/auth/**,/api/web/sys/**,/api/open/auth/**" ]
+          predicates: [ "Path=/api/web/auth/**,/api/web/sys/**" ]
         - id: org
           uri: lb://mfp-org
-          predicates: [ "Path=/api/web/org/**,/api/open/org/**" ]
+          predicates: [ "Path=/api/web/org/**" ]
         - id: workflow
           uri: lb://mfp-workflow
-          predicates: [ "Path=/api/web/wf/**,/api/open/wf/**" ]
+          predicates: [ "Path=/api/web/wf/**" ]
         - id: portal
           uri: lb://mfp-portal
           predicates: [ "Path=/api/web/portal/**" ]
         - id: message
           uri: lb://mfp-message
-          predicates: [ "Path=/api/web/msg/**,/api/open/msg/**" ]
+          predicates: [ "Path=/api/web/msg/**" ]

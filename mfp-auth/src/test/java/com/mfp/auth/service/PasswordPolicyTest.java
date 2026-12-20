@@ -1,12 +1,16 @@
 package com.mfp.auth.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import org.mockito.ArgumentCaptor;
+import com.mfp.auth.LambdaCacheBootstrap;
 import com.mfp.auth.entity.Account;
 import com.mfp.auth.mapper.AccountMapper;
 import com.mfp.auth.mapper.LoginLogMapper;
 import com.mfp.api.feign.OrgClient;
 import com.mfp.common.BizException;
 import cn.dev33.satoken.stp.StpUtil;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,6 +39,11 @@ class PasswordPolicyTest {
     private Account account;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
+    @BeforeAll
+    static void initEntityMeta() {
+        LambdaCacheBootstrap.init(Account.class);
+    }
+
     @BeforeEach
     void setUp() {
         account = new Account();
@@ -59,6 +68,7 @@ class PasswordPolicyTest {
             assertEquals(10006, e.getCode());
         });
         verify(accountMapper, never()).updateById(any(Account.class));
+        verify(accountMapper, never()).update(any(), any());
     }
 
     @Test
@@ -100,6 +110,14 @@ class PasswordPolicyTest {
             assertTrue(Boolean.TRUE.equals(account.getPwdChanged()));
             assertTrue(encoder.matches("newpass123", account.getPasswordHash()));
         });
-        verify(accountMapper).updateById(account);
+        // 只回写密码列：整行回写会覆盖并发的换号/登录审计字段
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<LambdaUpdateWrapper<Account>> captor = ArgumentCaptor.forClass(LambdaUpdateWrapper.class);
+        verify(accountMapper).update(isNull(), captor.capture());
+        String sqlSet = captor.getValue().getSqlSet();
+        assertTrue(sqlSet.contains("password_hash"), sqlSet);
+        assertTrue(sqlSet.contains("pwd_changed"), sqlSet);
+        assertFalse(sqlSet.contains("login_name"), sqlSet);
+        verify(accountMapper, never()).updateById(any(Account.class));
     }
 }

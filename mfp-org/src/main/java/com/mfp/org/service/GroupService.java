@@ -52,7 +52,9 @@ public class GroupService {
         old.setCode(g.getCode());
         old.setType(g.getType());
         old.setRuleExpr(g.getRuleExpr());
-        old.setStatus(g.getStatus());
+        // 未传的字段保持原值（编辑表单可能只回传部分字段）
+        if (g.getOwnerId() != null) old.setOwnerId(g.getOwnerId());
+        if (g.getStatus() != null) old.setStatus(g.getStatus());
         groupMapper.updateById(old);
         if (empIds != null) {
             saveMembers(g.getId(), empIds);

@@ -131,6 +131,13 @@ public class EmployeeController {
         return R.ok(employeeService.resignCancel(empId, employeeService.currentOperator()));
     }
 
+    /** 离职前预检：未办结待办数（>0 时前端要求选择转交/终止），不执行任何变更 */
+    @GetMapping("/{empId}/todo-count")
+    @SaCheckPermission("emp:resign")
+    public R<Long> todoCount(@PathVariable String empId) {
+        return R.ok(employeeService.pendingTodoCount(empId));
+    }
+
     @GetMapping("/{empId}/no-history")
     public R<List<EmpNoHistory>> noHistory(@PathVariable String empId) {
         return R.ok(employeeService.noHistory(empId));

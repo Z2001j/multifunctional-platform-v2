@@ -35,12 +35,12 @@ public class OrgOpenController {
     @GetMapping("/users/search")
     public R<List<EmployeeDTO>> searchUsers(@RequestParam String keyword,
                                             @RequestParam(defaultValue = "20") int limit) {
-        return R.ok(employeeService.search(keyword, limit).stream().map(this::toDto).toList());
+        return R.ok(employeeService.search(keyword, limit).stream().map(OrgOpenController::toDto).toList());
     }
 
     @GetMapping("/employees/batch")
     public R<List<EmployeeDTO>> batchEmployees(@RequestParam List<String> empIds) {
-        return R.ok(employeeService.batch(empIds).stream().map(this::toDto).toList());
+        return R.ok(employeeService.batch(empIds).stream().map(OrgOpenController::toDto).toList());
     }
 
     @GetMapping("/departments/tree")
@@ -58,7 +58,7 @@ public class OrgOpenController {
         return R.ok(positionService.all());
     }
 
-    private EmployeeDTO toDto(Employee e) {
+    static EmployeeDTO toDto(Employee e) {
         return EmployeeDTO.builder()
                 .empId(e.getId())
                 .empNo(e.getEmpNo())

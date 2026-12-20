@@ -16,10 +16,15 @@ export const empChangeNo = (id: string, d: any) => http.post(`/api/web/org/emplo
 export const empTransfer = (id: string, d: any) => http.post(`/api/web/org/employees/${id}/transfer`, d)
 export const empResign = (id: string, d: any) => http.post(`/api/web/org/employees/${id}/resign`, d)
 export const empResignCancel = (id: string) => http.post(`/api/web/org/employees/${id}/resign-cancel`)
+/** 离职前预检：未办结待办数（不执行任何变更） */
+export const empTodoCount = (id: string) => http.get(`/api/web/org/employees/${id}/todo-count`)
 export const empNoHistory = (id: string) => http.get(`/api/web/org/employees/${id}/no-history`)
 export const empTransferHistory = (id: string) => http.get(`/api/web/org/employees/${id}/transfer-history`)
 export const empSearch = (keyword: string, limit = 20) =>
-  http.get('/api/open/org/users/search', { params: { keyword, limit } })
+  http.get('/api/web/org/users/search', { params: { keyword, limit } })
+/** 批量取姓名（平台人员 ID → 姓名），页面把 ID 显示成姓名用 */
+export const empNames = (ids: string[]) =>
+  http.get(`/api/web/org/users/names?empIds=${ids.map(encodeURIComponent).join(',')}`)
 
 // ── 批量/导入 ──
 export const batchValidateChangeNo = (fd: FormData) =>
@@ -33,6 +38,10 @@ export const importExecute = (batchNo: string) =>
 export const importTasks = (bizType?: string) =>
   http.get('/api/web/org/import-tasks', { params: { bizType } })
 export const importTemplateUrl = (bizType: string) => `/api/web/org/import-template?bizType=${bizType}`
+/** 换工号管理：全公司换号记录（最新在前，已带员工/操作人姓名） */
+export const changeNoRecords = (p: any) => http.get('/api/web/org/change-no/records', { params: p })
+/** 离职转岗：全公司转岗记录（已带姓名、部门、岗位名称） */
+export const transferRecords = (p: any) => http.get('/api/web/org/transfer/records', { params: p })
 
 // ── 部门/岗位/群组 ──
 export const deptTree = () => http.get('/api/web/org/departments/tree')
@@ -44,8 +53,12 @@ export const deptHierarchy = (id: any, depth?: number) =>
 export const deptManagers = (id: any) => http.get(`/api/web/org/departments/${id}/managers`)
 export const deptMembers = (id: any, includeChildren: boolean) =>
   http.get(`/api/web/org/departments/${id}/members`, { params: { includeChildren } })
-export const positions = () => http.get('/api/open/org/positions')
+export const positions = () => http.get('/api/web/org/positions')
 export const groupList = () => http.get('/api/web/org/groups')
+export const groupMembers = (id: any) => http.get(`/api/web/org/groups/${id}/members`)
+export const groupSave = (group: any, empIds: string[]) => http.post('/api/web/org/groups', { group, empIds })
+export const groupUpdate = (id: any, group: any, empIds: string[]) =>
+  http.put(`/api/web/org/groups/${id}`, { group, empIds })
 export const groupResolve = (id: any) => http.get(`/api/web/org/groups/${id}/resolve`)
 
 // ── 流程定义 ──
@@ -77,6 +90,8 @@ export const formDeleteGroup = (formKey: string) => http.delete('/api/web/wf/for
 // ── 实例/任务 ──
 export const startInstance = (d: any) => http.post('/api/web/wf/instances', d)
 export const instanceAll = (p: any) => http.get('/api/web/wf/instances/all', { params: p })
+/** 我发起的（服务端按当前登录人过滤；不要用 instanceAll 代替，那是管理员的全部实例） */
+export const instanceInitiated = (p: any) => http.get('/api/web/wf/instances/initiated', { params: p })
 export const instanceDetail = (id: string) => http.get(`/api/web/wf/instances/${id}`)
 export const instanceTerminate = (id: string, reason: string) =>
   http.post(`/api/web/wf/instances/${id}/terminate`, { reason })
@@ -97,7 +112,9 @@ export const fileUploadChunk = (fd: FormData) =>
 export const fileUploadMerge = (uploadId: string) =>
   http.post('/api/web/wf/files/upload/merge', { uploadId })
 export const fileMeta = (fileId: string | number) => http.get(`/api/web/wf/files/${fileId}`)
-export const fileDelete = (fileId: string | number) => http.delete(`/api/web/wf/files/${fileId}`)
+/** ignoreError：从表单移除已提交流程的附件时后端会拒绝删除（流程留痕），此时静默即可 */
+export const fileDelete = (fileId: string | number, ignoreError = false) =>
+  http.delete(`/api/web/wf/files/${fileId}`, ignoreError ? { skipErrorToast: true } : undefined)
 export const fileDownloadUrl = (fileId: string | number) => `/api/web/wf/files/${fileId}/download`
 
 // ── 问卷 ──

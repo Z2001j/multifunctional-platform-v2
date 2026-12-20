@@ -1,6 +1,7 @@
 package com.mfp.org.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import cn.dev33.satoken.annotation.SaMode;
 import com.mfp.common.R;
 import com.mfp.common.web.Audit;
 import com.mfp.org.entity.ImportLog;
@@ -27,8 +28,9 @@ public class BatchController {
     private final BatchService batchService;
     private final ExcelHelper excelHelper;
 
+    /** 员工导入模板与批量换工号模板共用此接口：按 bizType 对应的权限放行 */
     @GetMapping("/import-template")
-    @SaCheckPermission("emp:import")
+    @SaCheckPermission(value = {"emp:import", "emp:batch-change-no"}, mode = SaMode.OR)
     public ResponseEntity<byte[]> template(@RequestParam(defaultValue = "IMPORT_EMP") String bizType) {
         byte[] data = batchService.template(bizType);
         return ResponseEntity.ok()

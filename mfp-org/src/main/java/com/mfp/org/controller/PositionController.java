@@ -1,5 +1,6 @@
 package com.mfp.org.controller;
 
+import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.mfp.common.R;
 import com.mfp.common.web.Audit;
 import com.mfp.org.entity.Position;
@@ -25,12 +26,14 @@ public class PositionController {
     }
 
     @PostMapping
+    @SaCheckPermission("org:position:manage")
     @Audit(module = "组织管理", action = "新增岗位", key = "p.name")
     public R<Position> create(@RequestBody Position p) {
         return R.ok(positionService.create(p));
     }
 
     @PutMapping("/{id}")
+    @SaCheckPermission("org:position:manage")
     @Audit(module = "组织管理", action = "修改岗位", key = "id")
     public R<Position> update(@PathVariable Long id, @RequestBody Position p) {
         p.setId(id);

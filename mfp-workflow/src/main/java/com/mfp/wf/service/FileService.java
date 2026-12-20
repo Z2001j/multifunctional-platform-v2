@@ -3,7 +3,9 @@ package com.mfp.wf.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.mfp.common.BizException;
 import com.mfp.common.ErrorCode;
+import com.mfp.wf.entity.ProcessAttachment;
 import com.mfp.wf.entity.WfFile;
+import com.mfp.wf.mapper.ProcessAttachmentMapper;
 import com.mfp.wf.mapper.WfFileMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -44,6 +46,8 @@ public class FileService {
     private static final String STATUS_MERGED = "MERGED";
 
     private final WfFileMapper fileMapper;
+    private final ProcessAttachmentMapper attachmentMapper;
+    private final WorkflowEngine engine;
 
     /** 本地文件存储根目录 */
     @Value("${mfp.file.storage-dir:./data/files}")
@@ -95,8 +99,9 @@ public class FileService {
      * @param uploadId   init 返回的 uploadId
      * @param chunkIndex 分片序号，0 起
      * @param file       分片内容
+     * @param operatorId 当前操作人（须为该文件的上传人）
      */
-    public void saveChunk(String uploadId, Integer chunkIndex, MultipartFile file) {
+    public void saveChunk(String uploadId, Integer chunkIndex, MultipartFile file, String operatorId) {
         if (uploadId == null || uploadId.isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "uploadId 必填");
         }
@@ -107,6 +112,7 @@ public class FileService {
             throw new BizException(ErrorCode.PARAM_ERROR, "分片文件为空");
         }
         WfFile meta = requireFile(parseUploadId(uploadId));
+        requireUploadOwner(meta, operatorId);
         if (STATUS_MERGED.equals(meta.getStatus())) {
             throw new BizException(ErrorCode.CONFLICT, "该文件已合并完成，不可继续上传分片");
         }
@@ -130,15 +136,17 @@ public class FileService {
      * 并更新 wf_file（status=MERGED / storage_path / merged_at / 真实 file_size）。
      *
      * @param uploadId init 返回的 uploadId
+     * @param operatorId 当前操作人（须为该文件的上传人）
      * @return fileId / fileName / fileType / fileSize
      */
     @Transactional
-    public Map<String, Object> merge(String uploadId) {
+    public Map<String, Object> merge(String uploadId, String operatorId) {
         if (uploadId == null || uploadId.isBlank()) {
             throw new BizException(ErrorCode.PARAM_ERROR, "uploadId 必填");
         }
         Long fileId = parseUploadId(uploadId);
         WfFile meta = requireFile(fileId);
+        requireUploadOwner(meta, operatorId);
         if (STATUS_MERGED.equals(meta.getStatus()) && meta.getStoragePath() != null) {
             // 幂等：重复 merge 直接返回既有结果
             return mergeResult(meta);
@@ -190,9 +198,9 @@ public class FileService {
         return f;
     }
 
-    /** 文件元信息：fileName / fileType / fileSize / status */
-    public Map<String, Object> meta(Long fileId) {
-        WfFile f = requireFile(fileId);
+    /** 文件元信息：fileName / fileType / fileSize / status（读取权限与下载一致） */
+    public Map<String, Object> meta(Long fileId, String viewerId) {
+        WfFile f = requireReadable(fileId, viewerId);
         Map<String, Object> vo = new LinkedHashMap<>();
         vo.put("fileId", f.getId());
         vo.put("fileName", f.getFileName());
@@ -203,6 +211,21 @@ public class FileService {
         vo.put("createdAt", f.getCreatedAt());
         vo.put("mergedAt", f.getMergedAt());
         return vo;
+    }
+
+    /**
+     * 读取权限（元信息/下载）：上传人本人、流程管理员，或对附件所属流程（节点+字段）可见的用户。
+     * fileId 是连续自增整数，只靠登录态会让任何用户按 id 枚举他人附件。
+     */
+    public WfFile requireReadable(Long fileId, String viewerId) {
+        WfFile f = requireFile(fileId);
+        if (isOwnerOrAdmin(f, viewerId)) return f;
+        List<ProcessAttachment> refs = attachmentMapper.selectList(new LambdaQueryWrapper<ProcessAttachment>()
+                .eq(ProcessAttachment::getFileId, fileId));
+        for (ProcessAttachment a : refs) {
+            if (engine.canViewAttachment(a.getInstanceId(), a.getNodeKey(), a.getFieldKey(), viewerId)) return f;
+        }
+        throw new BizException(ErrorCode.A_NO_PERMISSION, "无权访问该附件");
     }
 
     /** 批量查文件（附件列表拼装用） */
@@ -235,17 +258,42 @@ public class FileService {
 
     /**
      * 删除文件：删 wf_file 记录 + 磁盘文件（合并文件与分片目录）。
-     * 不清 wf_process_attachment 关联（由调用方决定）。
+     * 已提交流程的附件是流程留痕：仅流程管理员可删，并同步清理 wf_process_attachment 关联。
      */
     @Transactional
-    public void delete(Long fileId) {
+    public void delete(Long fileId, String operatorId) {
         WfFile f = requireFile(fileId);
+        boolean admin = engine.isProcessAdmin(operatorId);
+        if (!admin && !operatorId.equals(f.getUploaderId())) {
+            throw new BizException(ErrorCode.A_NO_PERMISSION, "无权删除他人上传的文件");
+        }
+        long referenced = attachmentMapper.selectCount(new LambdaQueryWrapper<ProcessAttachment>()
+                .eq(ProcessAttachment::getFileId, fileId));
+        if (referenced > 0 && !admin) {
+            throw new BizException(ErrorCode.CONFLICT, "附件已提交流程，不能删除");
+        }
         if (f.getStoragePath() != null && !f.getStoragePath().isBlank()) {
             deleteQuietly(Paths.get(f.getStoragePath()));
         }
         deleteQuietly(mergedDir(fileId));
         deleteRecursively(chunkDir(String.valueOf(fileId)));
+        attachmentMapper.delete(new LambdaQueryWrapper<ProcessAttachment>()
+                .eq(ProcessAttachment::getFileId, fileId));
         fileMapper.deleteById(fileId);
+    }
+
+    // ────────────────────── 归属校验 ──────────────────────
+
+    /** 上传人本人或流程管理员 */
+    private boolean isOwnerOrAdmin(WfFile f, String userId) {
+        return userId != null && (userId.equals(f.getUploaderId()) || engine.isProcessAdmin(userId));
+    }
+
+    /** 上传期写入（分片/合并）仅限上传人本人或流程管理员 */
+    private void requireUploadOwner(WfFile meta, String operatorId) {
+        if (!isOwnerOrAdmin(meta, operatorId)) {
+            throw new BizException(ErrorCode.A_NO_PERMISSION, "无权操作他人上传的文件");
+        }
     }
 
     // ────────────────────── 内部工具 ──────────────────────

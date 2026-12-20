@@ -43,6 +43,8 @@ public class SurveyService {
     private final WorkflowEngine engine;
     private final WfEventPublisher publisher;
 
+    static final String SURVEY_KEY = "SURVEY_INTERNAL";
+
     /** 发送问卷：按人群批量生成填写任务（内部定义 procKey=SURVEY_INTERNAL，定义列表不展示） */
     @Transactional
     public Map<String, Object> send(Long formId, String title, List<String> targets,
@@ -56,9 +58,9 @@ public class SurveyService {
         }
 
         ProcessDefinition def = new ProcessDefinition();
-        def.setProcKey("SURVEY_INTERNAL");
+        def.setProcKey(SURVEY_KEY);
         def.setName("问卷：" + title);
-        def.setVersion(1);
+        def.setVersion(nextSurveyVersion());
         def.setBizType("SURVEY");
         def.setContent(JsonUtil.toJson(Map.of(
                 "nodes", List.of(Map.of("key", "start", "type", "START", "name", "填写"),
@@ -111,6 +113,15 @@ public class SurveyService {
                     "deadline", deadline == null ? "" : deadline.toString()));
         }
         return Map.of("instanceId", instance.getId(), "sent", distinct.size());
+    }
+
+    /** 每份问卷一个内部定义（截止时间/是否匿名挂在定义上）；proc_key + version 有唯一键，版本必须递增 */
+    private int nextSurveyVersion() {
+        ProcessDefinition latest = definitionMapper.selectOne(new LambdaQueryWrapper<ProcessDefinition>()
+                .eq(ProcessDefinition::getProcKey, SURVEY_KEY)
+                .orderByDesc(ProcessDefinition::getVersion)
+                .last("LIMIT 1"));
+        return latest == null || latest.getVersion() == null ? 1 : latest.getVersion() + 1;
     }
 
     public PageResult<Map<String, Object>> list(int pageNum, int pageSize) {
@@ -176,6 +187,18 @@ public class SurveyService {
                 }
             }
         }
+        // 字段 key → 问题标题：页面用标题展示统计项，而不是把 key 当标题
+        Map<String, String> fieldLabels = new LinkedHashMap<>();
+        FormDefinition form = instance.getFormId() == null ? null : formMapper.selectById(instance.getFormId());
+        if (form != null && form.getSchemaJson() != null) {
+            Map<String, Object> schema = JsonUtil.fromJson(form.getSchemaJson(), new TypeReference<Map<String, Object>>() {
+            });
+            for (Map<String, Object> field : FormRuleEvaluator.fieldsOf(schema)) {
+                String key = String.valueOf(field.get("key"));
+                fieldLabels.put(key, FormRuleEvaluator.fieldLabel(field, key));
+            }
+        }
+
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("instance", instance);
         result.put("total", targets.size());
@@ -184,6 +207,7 @@ public class SurveyService {
         result.put("anonymous", anonymous);
         result.put("choiceStats", choiceStats);
         result.put("openAnswers", openAnswers);
+        result.put("fieldLabels", fieldLabels);
         return result;
     }
 
@@ -222,7 +246,9 @@ public class SurveyService {
             FormRuleEvaluator.verifyRequired(schema, allowed, visibleKeys, editableKeys);
         }
 
-        engine.createFormData(formId, instance.getId(), task.getId(), allowed, operatorId);
+        FormData fd = engine.createFormData(formId, instance.getId(), task.getId(), allowed, operatorId);
+        // 回挂到任务：统计按 task.form_data_id 取答案，不挂的话问卷统计恒为空
+        task.setFormDataId(fd.getId());
 
         task.setStatus("AGREED");
         task.setFinishedAt(LocalDateTime.now());

@@ -2,6 +2,7 @@ package com.mfp.auth.kafka;
 
 import cn.dev33.satoken.stp.StpUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.mfp.api.event.OrgEvent;
 import com.mfp.auth.entity.Account;
@@ -80,12 +81,14 @@ public class OrgEventListener {
         Account acc = accountMapper.selectOne(new LambdaQueryWrapper<Account>()
                 .eq(Account::getEmpId, event.getEmpId()));
         if (acc != null && !newShortNo.isBlank()) {
-            acc.setLoginName(newShortNo);
+            LambdaUpdateWrapper<Account> update = new LambdaUpdateWrapper<Account>()
+                    .eq(Account::getId, acc.getId())
+                    .set(Account::getLoginName, newShortNo)
+                    .set(Account::getUpdatedAt, LocalDateTime.now());
             if (!Boolean.TRUE.equals(acc.getPwdChanged())) {
-                acc.setPasswordHash(encoder.encode(newShortNo + "!"));
+                update.set(Account::getPasswordHash, encoder.encode(newShortNo + "!"));
             }
-            acc.setUpdatedAt(LocalDateTime.now());
-            accountMapper.updateById(acc);
+            accountMapper.update(null, update);
         }
         StpUtil.kickout(event.getEmpId());
     }
@@ -94,9 +97,7 @@ public class OrgEventListener {
         Account acc = accountMapper.selectOne(new LambdaQueryWrapper<Account>()
                 .eq(Account::getEmpId, empId));
         if (acc != null) {
-            acc.setStatus("DISABLED");
-            acc.setUpdatedAt(LocalDateTime.now());
-            accountMapper.updateById(acc);
+            updateStatus(acc, "DISABLED");
         }
     }
 
@@ -104,10 +105,15 @@ public class OrgEventListener {
         Account acc = accountMapper.selectOne(new LambdaQueryWrapper<Account>()
                 .eq(Account::getEmpId, empId));
         if (acc != null) {
-            acc.setStatus("ACTIVE");
-            acc.setUpdatedAt(LocalDateTime.now());
-            accountMapper.updateById(acc);
+            updateStatus(acc, "ACTIVE");
         }
+    }
+
+    private void updateStatus(Account acc, String status) {
+        accountMapper.update(null, new LambdaUpdateWrapper<Account>()
+                .eq(Account::getId, acc.getId())
+                .set(Account::getStatus, status)
+                .set(Account::getUpdatedAt, LocalDateTime.now()));
     }
 
     private String payloadValue(OrgEvent event, String key) {

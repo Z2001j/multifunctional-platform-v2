@@ -47,6 +47,7 @@ public class FormController {
     }
 
     @PostMapping
+    @SaCheckPermission("wf:form:manage")
     @Audit(module = "流程管理", action = "新建表单模板", key = "form.formKey")
     public R<FormDefinition> create(@RequestBody FormDefinition form) {
         return R.ok(formService.create(form));
@@ -58,6 +59,7 @@ public class FormController {
     }
 
     @PutMapping("/{id}")
+    @SaCheckPermission("wf:form:manage")
     @Audit(module = "流程管理", action = "保存表单模板", key = "id")
     public R<FormDefinition> save(@PathVariable Long id, @RequestBody FormDefinition form) {
         return R.ok(formService.save(id, form));
@@ -82,6 +84,7 @@ public class FormController {
     }
 
     @PostMapping("/{id}/publish")
+    @SaCheckPermission("wf:form:manage")
     @Audit(module = "流程管理", action = "发布表单模板", key = "id")
     public R<FormDefinition> publish(@PathVariable Long id) {
         return R.ok(formService.publish(id, operator()));

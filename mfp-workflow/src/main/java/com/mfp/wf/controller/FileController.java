@@ -69,7 +69,7 @@ public class FileController {
                                         @RequestParam("uploadId") String uploadId,
                                         @RequestParam("chunkIndex") Integer chunkIndex) {
         StpUtil.checkLogin();
-        fileService.saveChunk(uploadId, chunkIndex, file);
+        fileService.saveChunk(uploadId, chunkIndex, file, StpUtil.getLoginIdAsString());
         Map<String, Object> vo = new LinkedHashMap<>();
         vo.put("uploadId", uploadId);
         vo.put("chunkIndex", chunkIndex);
@@ -80,13 +80,13 @@ public class FileController {
     /** 合并分片：返回 fileId / fileName / fileType / fileSize */
     @PostMapping("/upload/merge")
     public R<Map<String, Object>> merge(@RequestBody MergeReq req) {
-        return R.ok(fileService.merge(req.getUploadId()));
+        return R.ok(fileService.merge(req.getUploadId(), StpUtil.getLoginIdAsString()));
     }
 
     /** 文件元信息：fileName / fileType / fileSize / status */
     @GetMapping("/{fileId}")
     public R<Map<String, Object>> meta(@PathVariable Long fileId) {
-        return R.ok(fileService.meta(fileId));
+        return R.ok(fileService.meta(fileId, StpUtil.getLoginIdAsString()));
     }
 
     /**
@@ -96,7 +96,8 @@ public class FileController {
     @GetMapping("/{fileId}/download")
     public ResponseEntity<Resource> download(@PathVariable Long fileId) {
         StpUtil.checkLogin();
-        WfFile f = fileService.requireFile(fileId);
+        // 读取权限在服务端校验：非上传人且与所属流程无关的用户不能按 fileId 取件
+        WfFile f = fileService.requireReadable(fileId, StpUtil.getLoginIdAsString());
         Path path = fileService.pathOf(f);
         Resource resource = new FileSystemResource(path);
         String encoded = URLEncoder.encode(f.getFileName(), StandardCharsets.UTF_8).replace("+", "%20");
@@ -117,7 +118,7 @@ public class FileController {
     @DeleteMapping("/{fileId}")
     public R<Void> delete(@PathVariable Long fileId) {
         StpUtil.checkLogin();
-        fileService.delete(fileId);
+        fileService.delete(fileId, StpUtil.getLoginIdAsString());
         return R.ok();
     }
 }

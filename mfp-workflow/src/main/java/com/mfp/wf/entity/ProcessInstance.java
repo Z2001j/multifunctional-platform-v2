@@ -1,5 +1,6 @@
 package com.mfp.wf.entity;
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
@@ -36,4 +37,12 @@ public class ProcessInstance {
     private String rootInstanceId;
     /** 触发该子流程的主流程节点 key */
     private String triggerNodeKey;
+
+    /* ---------- 列表展示字段（非表列，由 InstanceQueryService 装配） ---------- */
+    /** 发起人姓名；取不到时为平台人员 ID */
+    @TableField(exist = false)
+    private String initiatorName;
+    /** 当前节点名称；取不到时为节点 key */
+    @TableField(exist = false)
+    private String currentNodeName;
 }

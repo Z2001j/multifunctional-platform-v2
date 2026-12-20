@@ -32,6 +32,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import AppIcon from './AppIcon.vue'
 import { fileDelete, fileDownloadUrl, fileMeta, fileUploadChunk, fileUploadInit, fileUploadMerge } from '../api'
+import { downloadWithToken } from '../utils/download'
 import type { FormField } from '../utils/formSchema'
 
 const props = withDefaults(defineProps<{
@@ -217,31 +218,14 @@ async function remove(row: Row): Promise<void> {
   const ids = toIdArray(props.modelValue).filter(id => id !== row.id)
   rows.value = rows.value.filter(r => r.id !== row.id)
   emitValue(ids)
-  // 尽力删除物理文件；已关联流程附件时后端可能拒绝，忽略即可
+  // 尽力删除物理文件；已提交流程的附件后端会拒绝（流程留痕），表单里移除即可，静默忽略
   try {
-    await fileDelete(row.id)
-  } catch { /* 忽略 */ }
+    await fileDelete(row.id, true)
+  } catch { /* 提交时后端按表单值同步附件关联，被移除的文件自然不再挂在该节点 */ }
 }
 
 function download(row: Row): void {
-  const token = localStorage.getItem('mfp_token') || ''
-  // 下载接口需要登录态，用 fetch 带 Authorization 头取 blob 再触发浏览器下载
-  fetch(fileDownloadUrl(row.id), { headers: token ? { Authorization: token } : {} })
-    .then(resp => {
-      if (!resp.ok) throw new Error('下载失败')
-      return resp.blob()
-    })
-    .then(blob => {
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = row.name
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      URL.revokeObjectURL(url)
-    })
-    .catch(() => ElMessage.error('文件下载失败'))
+  void downloadWithToken(fileDownloadUrl(row.id), row.name)
 }
 
 watch(() => props.modelValue, () => { void syncFromValue() }, { deep: true })

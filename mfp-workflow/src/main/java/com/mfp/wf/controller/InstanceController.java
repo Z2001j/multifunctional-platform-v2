@@ -1,5 +1,6 @@
 package com.mfp.wf.controller;
 
+import cn.dev33.satoken.annotation.SaCheckPermission;
 import cn.dev33.satoken.stp.StpUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.mfp.common.BizException;
@@ -62,14 +63,22 @@ public class InstanceController {
                 req.getFormData(), operator, null));
     }
 
-    /** 全量实例（管理员视角，FR-WF 实例监控） */
+    /** 全量实例（管理员视角，FR-WF 实例监控）：含他人流程单，必须有流程实例菜单权限 */
     @GetMapping("/all")
+    @SaCheckPermission("menu:wf-instance")
     public R<PageResult<ProcessInstance>> all(@RequestParam(required = false) String title,
                                               @RequestParam(required = false) String status,
                                               @RequestParam(required = false) String bizType,
                                               @RequestParam(defaultValue = "1") int pageNum,
                                               @RequestParam(defaultValue = "20") int pageSize) {
         return R.ok(queryService.allInstances(title, status, bizType, pageNum, pageSize));
+    }
+
+    /** 我发起的（待办中心页签）：只返回当前登录人发起的实例 */
+    @GetMapping("/initiated")
+    public R<PageResult<ProcessInstance>> initiated(@RequestParam(defaultValue = "1") int pageNum,
+                                                    @RequestParam(defaultValue = "20") int pageSize) {
+        return R.ok(queryService.initiated(StpUtil.getLoginIdAsString(), pageNum, pageSize));
     }
 
     /** 实例详情（流程级+字段级权限服务端裁剪，FR-WF-12） */

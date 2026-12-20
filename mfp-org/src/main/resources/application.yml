@@ -39,6 +39,10 @@ spring:
     multipart:
       max-file-size: 10MB
 
+mfp:
+  # 服务间调用 /api/open/** 的内部令牌；生产必须用环境变量注入，留空则不校验（仅限本地直连开发）
+  internal-token: ${MFP_INTERNAL_TOKEN:}
+
 sa-token:
   token-name: Authorization
   timeout: 28800

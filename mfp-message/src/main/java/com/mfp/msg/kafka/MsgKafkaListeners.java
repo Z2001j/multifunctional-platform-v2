@@ -46,18 +46,24 @@ public class MsgKafkaListeners {
         try {
             AuditEvent event = com.mfp.common.json.JsonUtil.fromJson(raw, AuditEvent.class);
             OperationLog entry = new OperationLog();
-            entry.setModule(event.getModule());
-            entry.setAction(event.getAction());
-            entry.setBizKey(event.getBizKey());
-            entry.setDetail(event.getDetail());
+            entry.setModule(cut(event.getModule(), 32));
+            entry.setAction(cut(event.getAction(), 64));
+            entry.setBizKey(cut(event.getBizKey(), 64));
+            entry.setDetail(cut(event.getDetail(), 500));
             entry.setEmpId(event.getEmpId());
-            entry.setIp(event.getIp());
+            entry.setIp(cut(event.getIp(), 64));
             entry.setSuccess(event.isSuccess());
-            entry.setErrorMsg(event.getErrorMsg());
+            // 异常信息可能很长（如 SQL 报错），超过列长会让整条审计丢失
+            entry.setErrorMsg(cut(event.getErrorMsg(), 500));
             entry.setCreatedAt(event.getAt());
             operationLogMapper.insert(entry);
         } catch (Exception e) {
             log.warn("审计日志落库失败: {}", e.getMessage());
         }
+    }
+
+    /** 按 sys_operation_log 列长度截断 */
+    static String cut(String value, int max) {
+        return value == null || value.length() <= max ? value : value.substring(0, max);
     }
 }

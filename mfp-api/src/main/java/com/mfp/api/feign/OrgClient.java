@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * 组织域开放接口（mfp-org 提供，供 workflow/portal 等服务调用）
  */
-@FeignClient(name = "mfp-org", path = "/api/open/org", contextId = "orgClient")
+@FeignClient(name = "mfp-org", path = "/api/open/org", contextId = "orgClient", configuration = InternalCallFeignConfig.class)
 public interface OrgClient {
 
     /** 按平台人员 ID 查询人员档案 */

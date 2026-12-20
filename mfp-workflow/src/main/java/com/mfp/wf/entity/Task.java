@@ -1,5 +1,6 @@
 package com.mfp.wf.entity;
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
@@ -28,4 +29,14 @@ public class Task {
     private String opinion;
     private LocalDateTime finishedAt;
     private LocalDateTime createdAt;
+
+    /* ---------- 列表展示字段（非表列，由 InstanceQueryService 装配） ---------- */
+    @TableField(exist = false)
+    private String instanceTitle;
+    /** 发起人姓名；取不到时为平台人员 ID */
+    @TableField(exist = false)
+    private String initiatorName;
+    /** 已办动作（AGREE/REJECT/RETURN/TRANSFER），按轨迹识别；识别不到为 null */
+    @TableField(exist = false)
+    private String action;
 }

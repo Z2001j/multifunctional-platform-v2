@@ -20,6 +20,9 @@ import java.util.Set;
 /**
  * 令牌前置校验：仅做存在性校验（白名单放行），真正的会话校验在各服务的 Sa-Token 完成。
  * 未携带令牌的请求在网关层直接拒绝，减少无效转发（A0003 未登录）。
+ *
+ * /api/open/** 是服务间调用接口（无会话校验，含转派任务、按发起人撤单等写操作），
+ * 只允许内部网络直达服务端口，一律不得经网关进入：否则带任意非空 Authorization 即可未登录调用。
  */
 @Component
 public class AuthCheckFilter implements GlobalFilter, Ordered {
@@ -29,11 +32,17 @@ public class AuthCheckFilter implements GlobalFilter, Ordered {
             "/actuator/health"
     );
 
+    /** 服务间调用前缀，外部一律拒绝 */
+    private static final String INTERNAL_PREFIX = "/api/open/";
+
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         String path = exchange.getRequest().getURI().getPath();
         if (isWhitelisted(path)) {
             return chain.filter(exchange);
+        }
+        if (path.startsWith(INTERNAL_PREFIX)) {
+            return reject(exchange, 10004, "接口仅限服务间调用");
         }
         String auth = exchange.getRequest().getHeaders().getFirst("Authorization");
         if (auth == null || auth.isBlank()) {

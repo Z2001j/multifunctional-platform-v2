@@ -215,6 +215,22 @@ public class EmployeeService {
     }
 
     // ────────────── 离职（FR-EMP-05） ──────────────
+    /**
+     * 该员工的未办结待办数。离职前预检用（前端据此决定是否要求选择处理方式），不会执行任何变更。
+     * workflow 不可用时按 0 处理：不能因为预检失败把离职流程卡死，执行时同样会再查一次。
+     */
+    public long pendingTodoCount(String empId) {
+        try {
+            var resp = wfClient.todoCount(empId);
+            if (resp != null && resp.isSuccess() && resp.getData() != null) {
+                return resp.getData();
+            }
+        } catch (Exception e) {
+            log.warn("查询待办数失败（workflow 不可用？），跳过检查: {}", e.getMessage());
+        }
+        return 0;
+    }
+
     @Transactional
     public Employee resign(String empId, LocalDate leaveDate, String reason,
                            String taskPolicy, String targetEmpId, String operator) {
@@ -223,15 +239,7 @@ public class EmployeeService {
             throw new BizException(ErrorCode.O_EMP_RESIGNED, "该员工已离职");
         }
         // 未办结待办检查：未给处理方式时阻断（前端随后带策略重新提交）
-        long pending = 0;
-        try {
-            var resp = wfClient.todoCount(empId);
-            if (resp.isSuccess() && resp.getData() != null) {
-                pending = resp.getData();
-            }
-        } catch (Exception e) {
-            log.warn("查询待办数失败（workflow 不可用？），跳过检查: {}", e.getMessage());
-        }
+        long pending = pendingTodoCount(empId);
         if (pending > 0 && (taskPolicy == null || taskPolicy.isBlank())) {
             throw new BizException(ErrorCode.O_HAS_RUNNING_TASK,
                     "该员工存在 " + pending + " 个未办结待办，请选择转交或终止");
@@ -326,6 +334,90 @@ public class EmployeeService {
     public List<TransferLog> transferHistory(String empId) {
         return transferLogMapper.selectList(new LambdaQueryWrapper<TransferLog>()
                 .eq(TransferLog::getEmpId, empId).orderByDesc(TransferLog::getId));
+    }
+
+    // ────────────── 全公司记录（换工号管理 / 离职转岗 页面） ──────────────
+
+    /** 换工号记录（单个 + 批量，最新在前），平台人员 ID 翻译为姓名 */
+    public PageResult<Map<String, Object>> noChangeRecords(int pageNum, int pageSize) {
+        Page<EmpNoHistory> page = noHistoryMapper.selectPage(new Page<>(pageNum, pageSize),
+                new LambdaQueryWrapper<EmpNoHistory>().orderByDesc(EmpNoHistory::getId));
+        List<EmpNoHistory> rows = page.getRecords();
+        Map<String, String> names = namesOf(idsOf(rows, EmpNoHistory::getEmpId, EmpNoHistory::getOperatorId));
+        List<Map<String, Object>> list = rows.stream().map(h -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", h.getId());
+            m.put("empId", h.getEmpId());
+            m.put("empName", names.get(h.getEmpId()));
+            m.put("oldEmpNo", h.getOldEmpNo());
+            m.put("newEmpNo", h.getNewEmpNo());
+            m.put("oldLongNo", h.getOldLongNo());
+            m.put("newLongNo", h.getNewLongNo());
+            m.put("oldShortNo", h.getOldShortNo());
+            m.put("newShortNo", h.getNewShortNo());
+            m.put("reason", h.getReason());
+            m.put("batchNo", h.getBatchNo());
+            m.put("operatorId", h.getOperatorId());
+            m.put("operatorName", names.get(h.getOperatorId()));
+            m.put("createdAt", h.getCreatedAt());
+            return m;
+        }).toList();
+        return PageResult.of(page.getTotal(), pageNum, pageSize, list);
+    }
+
+    /** 转岗/离职记录（最新在前），翻译姓名、新旧部门与岗位名称 */
+    public PageResult<Map<String, Object>> transferRecords(int pageNum, int pageSize) {
+        Page<TransferLog> page = transferLogMapper.selectPage(new Page<>(pageNum, pageSize),
+                new LambdaQueryWrapper<TransferLog>().orderByDesc(TransferLog::getId));
+        List<TransferLog> rows = page.getRecords();
+        Map<String, String> names = namesOf(idsOf(rows, TransferLog::getEmpId, TransferLog::getOperatorId));
+        Map<Long, String> deptNames = new HashMap<>();
+        departmentService.all().forEach(d -> deptNames.put(d.getId(), d.getName()));
+        Map<Long, String> positionNames = new HashMap<>();
+        positionService.all().forEach(p -> positionNames.put(p.getId(), p.getName()));
+        List<Map<String, Object>> list = rows.stream().map(t -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", t.getId());
+            m.put("empId", t.getEmpId());
+            m.put("empName", names.get(t.getEmpId()));
+            m.put("oldDeptId", t.getOldDeptId());
+            m.put("oldDeptName", deptNames.get(t.getOldDeptId()));
+            m.put("newDeptId", t.getNewDeptId());
+            m.put("newDeptName", deptNames.get(t.getNewDeptId()));
+            m.put("oldPositionId", t.getOldPositionId());
+            m.put("oldPositionName", positionNames.get(t.getOldPositionId()));
+            m.put("newPositionId", t.getNewPositionId());
+            m.put("newPositionName", positionNames.get(t.getNewPositionId()));
+            m.put("effectiveDate", t.getEffectiveDate());
+            m.put("operatorId", t.getOperatorId());
+            m.put("operatorName", names.get(t.getOperatorId()));
+            m.put("createdAt", t.getCreatedAt());
+            return m;
+        }).toList();
+        return PageResult.of(page.getTotal(), pageNum, pageSize, list);
+    }
+
+    /** 批量取人员姓名（页面把平台人员 ID 显示成姓名用）；已删除/不存在的 ID 不会出现在结果里 */
+    public Map<String, String> namesOf(List<String> empIds) {
+        List<String> ids = empIds == null ? List.of()
+                : empIds.stream().filter(Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) return new HashMap<>();
+        Map<String, String> names = new HashMap<>();
+        for (Employee e : employeeMapper.selectBatchIds(ids)) {
+            names.put(e.getId(), e.getName());
+        }
+        return names;
+    }
+
+    @SafeVarargs
+    private static <T> List<String> idsOf(List<T> rows, java.util.function.Function<T, String>... getters) {
+        List<String> ids = new ArrayList<>();
+        for (T row : rows) {
+            for (java.util.function.Function<T, String> getter : getters) {
+                ids.add(getter.apply(row));
+            }
+        }
+        return ids;
     }
 
     public Employee requireEmployee(String empId) {

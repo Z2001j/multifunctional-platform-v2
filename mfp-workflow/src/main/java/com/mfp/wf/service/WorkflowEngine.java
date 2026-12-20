@@ -22,7 +22,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.util.*;
@@ -53,6 +56,8 @@ public class WorkflowEngine {
     private final WfEventPublisher publisher;
     private final AuditPublisher auditPublisher;
     private final ProcessAttachmentMapper attachmentMapper;
+    private final WfFileMapper fileMapper;
+    private final PlatformTransactionManager transactionManager;
 
     private static final AtomicLong SEQ = new AtomicLong(0);
 
@@ -74,10 +79,10 @@ public class WorkflowEngine {
         instance.setInitiatorId(initiatorId);
         instance.setStatus("RUNNING");
         instance.setCurrentNode(model.getNodes().get(0).getKey());
-        instanceMapper.insert(instance);
-
-        // V1.2 后端必填复核（发起链路）：schema 取实例快照的表单版本，键集由 FieldPermissionEvaluator 计算
+        // V1.2 后端必填复核（发起链路）：schema 取实例快照的表单版本，键集由 FieldPermissionEvaluator 计算。
+        // 先校验再落库：子流程在主流程事务内启动，校验失败时不得留下实例行。
         enforceRequiredOnStart(instance, def, model.getNodes().get(0), formData, initiatorId);
+        instanceMapper.insert(instance);
 
         FormData fd = saveFormData(null, instance.getId(), null, instance.getFormId(), formData, initiatorId);
         instance.setFormDataId(fd.getId());
@@ -128,39 +133,76 @@ public class WorkflowEngine {
         instance.setCurrentNode(next.getKey());
         instanceMapper.updateById(instance);
 
-        switch (next.getType()) {
+        enterNode(instance, def, model, next, data, depth);
+    }
+
+    /** 进入节点后的分派：办结 / 继续推进 / 抄送 / 自动节点 / 生成待办 */
+    private void enterNode(ProcessInstance instance, ProcessDefinition def, ProcessModel model,
+                           ProcessModel.NodeDef node, Map<String, Object> data, int depth) {
+        switch (node.getType()) {
             case "END" -> complete(instance, def, data);
-            case "EXCLUSIVE_GATEWAY" -> advance(instance, def, model, data, next.getKey(), depth + 1);
+            case "EXCLUSIVE_GATEWAY" -> advance(instance, def, model, data, node.getKey(), depth + 1);
             case "PARALLEL_GATEWAY" -> {
                 // 简化实现：并行分支顺序展开（各分支节点任务均生成；汇合语义待后续版本）
-                for (ProcessModel.FlowDef f : model.flowsFrom(next.getKey())) {
+                for (ProcessModel.FlowDef f : model.flowsFrom(node.getKey())) {
                     advance(instance, def, model, data, f.getTo(), depth + 1);
                 }
             }
             case "CC" -> {
-                List<String> ccs = assigneeResolver.resolve(next.getAssignee(),
+                List<String> ccs = assigneeResolver.resolve(node.getAssignee(),
                         new AssigneeResolver.ResolveContext(instance.getInitiatorId(), data));
                 for (String cc : ccs) {
-                    writeLog(instance, next.getKey(), next.getName(), "CC", instance.getInitiatorId(), cc, null);
+                    writeLog(instance, node.getKey(), node.getName(), "CC", instance.getInitiatorId(), cc, null);
                 }
-                advance(instance, def, model, data, next.getKey(), depth + 1);
+                advance(instance, def, model, data, node.getKey(), depth + 1);
             }
             case "SERVICE" -> {
                 // 系统自动节点：本期记录日志后继续推进（预留业务执行器扩展点）
-                writeLog(instance, next.getKey(), next.getName(), "SERVICE", "system", null, "自动执行");
-                advance(instance, def, model, data, next.getKey(), depth + 1);
+                writeLog(instance, node.getKey(), node.getName(), "SERVICE", "system", null, "自动执行");
+                advance(instance, def, model, data, node.getKey(), depth + 1);
             }
             case "APPROVAL", "HANDLE" -> {
-                if (Boolean.FALSE.equals(next.getTodo())) {
+                if (Boolean.FALSE.equals(node.getTodo())) {
                     // 节点配置不生成待办 → 自动通过
-                    writeLog(instance, next.getKey(), next.getName(), "SERVICE", "system", null, "免审节点自动通过");
-                    advance(instance, def, model, data, next.getKey(), depth + 1);
+                    writeLog(instance, node.getKey(), node.getName(), "SERVICE", "system", null, "免审节点自动通过");
+                    advance(instance, def, model, data, node.getKey(), depth + 1);
                     return;
                 }
-                createTasksAtNode(instance, def, model, next, data);
+                createTasksAtNode(instance, def, model, node, data);
             }
-            default -> throw new BizException(ErrorCode.W_DEF_INVALID, "不支持的节点类型: " + next.getType());
+            default -> throw new BizException(ErrorCode.W_DEF_INVALID, "不支持的节点类型: " + node.getType());
         }
+    }
+
+    /**
+     * 回到指定节点重新处理（驳回兜底 / 退回 / 撤回共用，FR-WF-11「取回任务」「退回到指定节点」）。
+     * 任务节点：在该节点本身重建待办 —— 退回到「提交申请」就是发起人重新拿到任务；
+     * 开始节点等非任务节点：沿其出线重新进入。
+     */
+    void reenterNode(ProcessInstance instance, ProcessDefinition def, ProcessModel model,
+                     String nodeKey, Map<String, Object> data) {
+        ProcessModel.NodeDef node = nodeKey == null ? null : model.node(nodeKey);
+        boolean taskNode = node != null
+                && ("APPROVAL".equals(node.getType()) || "HANDLE".equals(node.getType()));
+        if (!taskNode) {
+            advance(instance, def, model, data, nodeKey, 0);
+            return;
+        }
+        instance.setPrevNode(instance.getCurrentNode());
+        instance.setCurrentNode(node.getKey());
+        instanceMapper.updateById(instance);
+        if (Boolean.FALSE.equals(node.getTodo())) {
+            writeLog(instance, node.getKey(), node.getName(), "SERVICE", "system", null, "免审节点自动通过");
+            advance(instance, def, model, data, node.getKey(), 0);
+            return;
+        }
+        createTasksAtNode(instance, def, model, node, data);
+    }
+
+    /** 退回目标：指定节点 > 上一节点 > 开始节点 */
+    private String returnTarget(ProcessInstance instance, String targetNodeId) {
+        if (targetNodeId != null && !targetNodeId.isBlank()) return targetNodeId;
+        return instance.getPrevNode() == null ? "start" : instance.getPrevNode();
     }
 
     // ════════════════ 子流程触发（节点同意后按规则创建） ════════════════
@@ -199,9 +241,11 @@ public class WorkflowEngine {
             String mode = sub.getMode() == null ? "INNER" : sub.getMode();
             boolean inner = "INNER".equalsIgnoreCase(mode);
             Map<String, Object> subData = data == null ? new LinkedHashMap<>() : new LinkedHashMap<>(data);
-            ProcessInstance child = startInstance(subDef, parent.getBizType(), parent.getId(),
-                    parent.getTitle() + " · 子流程(" + node.getName() + ")", subData,
-                    operatorId, null);
+            String childTitle = parent.getTitle() + " · 子流程(" + node.getName() + ")";
+            // 子流程在嵌套事务（保存点）里启动：失败只回滚子流程自己的实例/表单/待办，既不留下孤儿实例，
+            // 也不影响主流程推进。同类自调用不经过 @Transactional 代理，所以显式使用事务模板。
+            ProcessInstance child = nestedTransaction().execute(status ->
+                    startInstance(subDef, parent.getBizType(), parent.getId(), childTitle, subData, operatorId, null));
             if (inner) {
                 child.setParentInstanceId(parent.getId());
                 child.setRootInstanceId(parent.getRootInstanceId() == null
@@ -216,6 +260,13 @@ public class WorkflowEngine {
             log.warn("创建子流程失败（已跳过）: parent={}, node={}, sub={}",
                     parent.getId(), node.getKey(), sub.getProcKey(), e);
         }
+    }
+
+    /** 嵌套事务（保存点）：子流程失败时只撤销保存点之后的写入 */
+    private TransactionTemplate nestedTransaction() {
+        TransactionTemplate template = new TransactionTemplate(transactionManager);
+        template.setPropagationBehavior(TransactionDefinition.PROPAGATION_NESTED);
+        return template;
     }
 
     /** 在指定节点按处理人解析与策略生成任务（ANY 或签 / ALL 会签 / SEQUENCE 依次） */
@@ -362,8 +413,8 @@ public class WorkflowEngine {
                     // 节点同意后按配置触发子流程（推进前判定；失败不影响主流程推进）
                     createSubFlowIfNeeded(instance, def, node, merged, operatorId);
                     // __action 仅用于本次条件选边：用推进专用副本，避免污染已落库的表单数据
-                    Map<String, Object> dataWithAction = new LinkedHashMap<>(merged);
-                    dataWithAction.put("__action", "AGREE");
+                Map<String, Object> dataWithAction = new LinkedHashMap<>(merged);
+                dataWithAction.put("__action", "AGREE");
                     advance(instance, def, model, dataWithAction, node.getKey(), 0);
                 }
                 return task;
@@ -386,30 +437,22 @@ public class WorkflowEngine {
                     // 条件路由语义：走分支线，不发送"被驳回"的退回提示
                     advance(instance, def, model, dataWithAction, node.getKey(), 0);
                 } else {
-                    // 兼容兜底：未配置动作条件线时保持原退回行为（指定节点 > 上一节点 > 发起节点）
-                    String target = targetNodeId != null && !targetNodeId.isBlank()
-                            ? targetNodeId
-                            : (instance.getPrevNode() != null && !instance.getPrevNode().equals("start")
-                                ? instance.getPrevNode() : "start");
-                    advance(instance, def, model, dataWithAction, target, 0);
+                    // 兼容兜底：未配置动作条件线时退回（指定节点 > 上一节点 > 开始节点）
+                    reenterNode(instance, def, model, returnTarget(instance, targetNodeId), currentData(instance));
                     notifyInitiator(instance, "你的流程单【" + instance.getTitle() + "】被驳回：" + (opinion == null ? "" : opinion));
                 }
                 return task;
             }
             case "RETURN" -> {
-                // 显式退回：不受 __action 条件线影响，始终退回指定节点 > 上一节点 > 发起节点
+                // 显式退回：不受 __action 条件线影响，始终退回（指定节点 > 上一节点 > 开始节点）
                 task.setStatus("REJECTED");
                 task.setOpinion(opinion);
                 task.setFinishedAt(LocalDateTime.now());
                 taskMapper.updateById(task);
                 writeLog(instance, node.getKey(), node.getName(), "RETURN", operatorId, null,
                         opinion == null ? "退回" : opinion);
-                String target = targetNodeId != null && !targetNodeId.isBlank()
-                        ? targetNodeId
-                        : (instance.getPrevNode() != null && !instance.getPrevNode().equals("start")
-                            ? instance.getPrevNode() : "start");
                 voidPendingOfNode(instance, task.getNodeKey());
-                advance(instance, def, model, currentData(instance), target, 0);
+                reenterNode(instance, def, model, returnTarget(instance, targetNodeId), currentData(instance));
                 notifyInitiator(instance, "你的流程单【" + instance.getTitle() + "】被退回：" + (opinion == null ? "" : opinion));
                 return task;
             }
@@ -509,14 +552,14 @@ public class WorkflowEngine {
     }
 
     // ════════════════ 撤回 / 撤单 / 催办 ════════════════
-    /** 撤回：仅当目标任务尚未产生任何动作（仍 PENDING）时允许（FR-WF-11） */
+    /** 撤回：下一节点尚未处理时，发起人或上一处理人取回任务（FR-WF-11） */
     @Transactional
     public void recall(String instanceId, String operatorId) {
         ProcessInstance instance = requireInstance(instanceId);
         checkInstanceRunning(instance);
         List<Task> pendings = taskMapper.selectList(new LambdaQueryWrapper<Task>()
                 .eq(Task::getInstanceId, instanceId).eq(Task::getStatus, "PENDING"));
-        if (pendings.isEmpty() || pendings.stream().anyMatch(t -> !"PENDING".equals(t.getStatus()))) {
+        if (pendings.isEmpty() || actedAtCurrentNode(instance, pendings)) {
             throw new BizException(ErrorCode.W_RECALL_NOT_ALLOWED);
         }
         // 仅发起人或上一节点处理人可撤回
@@ -541,9 +584,19 @@ public class WorkflowEngine {
         writeLog(instance, instance.getCurrentNode(), null, "RECALL", operatorId, null, "撤回到 " + backTo);
         ProcessDefinition def = requireDefinition(instance.getDefinitionId());
         ProcessModel model = parseModel(def);
-        instance.setCurrentNode(backTo);
-        instanceMapper.updateById(instance);
-        advance(instance, def, model, currentData(instance), backTo, 0);
+        // 取回任务：待办回到上一节点本身（发起人的提交节点，发起人才能修改后重提）
+        reenterNode(instance, def, model, backTo, currentData(instance));
+    }
+
+    /** 当前节点上、与仍在等待的任务同一轮创建的任务里，是否已有处理人操作过（如会签中有人已同意） */
+    private boolean actedAtCurrentNode(ProcessInstance instance, List<Task> pendings) {
+        LocalDateTime roundStart = pendings.stream().map(Task::getCreatedAt).filter(Objects::nonNull)
+                .min(LocalDateTime::compareTo).orElse(null);
+        return taskMapper.selectCount(new LambdaQueryWrapper<Task>()
+                .eq(Task::getInstanceId, instance.getId())
+                .eq(Task::getNodeKey, instance.getCurrentNode())
+                .notIn(Task::getStatus, List.of("PENDING", "VOIDED", "RECALLED"))
+                .ge(roundStart != null, Task::getCreatedAt, roundStart)) > 0;
     }
 
     /** 撤单（终止实例，FR-WF-11）：全部待办作废并通知 */
@@ -551,9 +604,7 @@ public class WorkflowEngine {
     public void terminate(String instanceId, String operatorId, String reason) {
         ProcessInstance instance = requireInstance(instanceId);
         checkInstanceRunning(instance);
-        boolean allowed = operatorId.equals(instance.getInitiatorId())
-                || userRoles(operatorId).contains("WF_ADMIN")
-                || userRoles(operatorId).contains("SYS_ADMIN");
+        boolean allowed = operatorId.equals(instance.getInitiatorId()) || isProcessAdmin(operatorId);
         if (!allowed) throw new BizException(ErrorCode.A_NO_PERMISSION, "无撤单权限");
 
         List<Task> pendings = taskMapper.selectList(new LambdaQueryWrapper<Task>()
@@ -574,6 +625,8 @@ public class WorkflowEngine {
     /** 催办（FR-WF-11）：向当前节点处理人发送催办消息并记录次数 */    @Transactional
     public int urge(String instanceId, String operatorId) {
         ProcessInstance instance = requireInstance(instanceId);
+        // 只有与单据相关的人（发起人/处理人/管理员）能催办，否则任何人都能给处理人群发催办
+        checkInstanceVisible(instance, operatorId);
         checkInstanceRunning(instance);
         List<Task> pendings = taskMapper.selectList(new LambdaQueryWrapper<Task>()
                 .eq(Task::getInstanceId, instanceId).eq(Task::getStatus, "PENDING"));
@@ -648,19 +701,56 @@ public class WorkflowEngine {
 
     /** 实例详情访问权限（FR-WF-12 流程级） */
     public void checkInstanceVisible(ProcessInstance instance, String viewerId) {
-        if (viewerId.equals(instance.getInitiatorId())) return;
+        if (!instanceVisibleTo(instance, viewerId)) {
+            throw new BizException(ErrorCode.A_NO_PERMISSION, "无权查看该流程单");
+        }
+    }
+
+    /** 流程级可见性：发起人 / 当前或历史处理人 / 流程管理员 / 本问卷的填写人 */
+    public boolean instanceVisibleTo(ProcessInstance instance, String viewerId) {
+        if (viewerId.equals(instance.getInitiatorId())) return true;
         UserRelation rel = relationOf(instance, viewerId);
-        if (rel.currentAssignee() || rel.historicalAssignee()) return;
-        var roles = userRoles(viewerId);
-        if (roles.contains("WF_ADMIN") || roles.contains("SYS_ADMIN")) return;
+        if (rel.currentAssignee() || rel.historicalAssignee()) return true;
+        if (isProcessAdmin(viewerId)) return true;
         // 问卷填写人可见自己的问卷
         if ("SURVEY".equals(instance.getBizType())) {
             long n = surveyTargetMapper.selectCount(new LambdaQueryWrapper<SurveyTarget>()
                     .eq(SurveyTarget::getInstanceId, instance.getId())
                     .eq(SurveyTarget::getEmpId, viewerId));
-            if (n > 0) return;
+            if (n > 0) return true;
         }
-        throw new BizException(ErrorCode.A_NO_PERMISSION, "无权查看该流程单");
+        return false;
+    }
+
+    /** 流程管理员：WF_ADMIN 或 SYS_ADMIN */
+    public boolean isProcessAdmin(String empId) {
+        List<String> roles = userRoles(empId);
+        return roles.contains("WF_ADMIN") || roles.contains("SYS_ADMIN");
+    }
+
+    /**
+     * 附件可见性（FR-WF-12 在附件上的延伸）：流程级可见，且附件字段对查看者可见。
+     * 与详情页表单裁剪同口径：附件提交节点的策略、查看者当前所在节点的策略都必须放行，
+     * 任一节点对该用户隐藏该字段，附件就不可见。
+     * 文件接口（元信息/下载）与实例详情的附件列表都以它为准，避免按 fileId 绕过字段级权限取件。
+     */
+    public boolean canViewAttachment(String instanceId, String nodeKey, String fieldKey, String viewerId) {
+        if (instanceId == null || viewerId == null || viewerId.isBlank()) return false;
+        ProcessInstance instance = instanceMapper.selectById(instanceId);
+        if (instance == null || !instanceVisibleTo(instance, viewerId)) return false;
+        ProcessDefinition def = instance.getDefinitionId() == null ? null
+                : definitionMapper.selectById(instance.getDefinitionId());
+        ProcessModel model = def == null || def.getContent() == null ? null : parseModel(def);
+        UserRelation rel = relationOf(instance, viewerId);
+        return fieldVisibleAt(model, nodeKey, fieldKey, rel)
+                && fieldVisibleAt(model, instance.getCurrentNode(), fieldKey, rel);
+    }
+
+    /** 指定节点上该字段对查看者是否可见；节点未配置字段权限时视为对所有人可见 */
+    private boolean fieldVisibleAt(ProcessModel model, String nodeKey, String fieldKey, UserRelation rel) {
+        ProcessModel.NodeDef node = model == null || nodeKey == null ? null : model.node(nodeKey);
+        FieldPermDef perm = node == null || node.getFieldPerm() == null ? null : node.getFieldPerm().get(fieldKey);
+        return FieldPermissionEvaluator.canView(perm, rel);
     }
 
     /** 按当前用户视角裁剪表单数据（读取/导出路径） */
@@ -755,7 +845,7 @@ public class WorkflowEngine {
             if (fieldKey == null || fieldKey.isBlank()) continue;
             if (!formData.containsKey(fieldKey)) continue;   // 本次提交未涉及该字段
 
-            List<Long> fileIds = parseFileIds(formData.get(fieldKey));
+            List<Long> fileIds = existingFileIds(parseFileIds(formData.get(fieldKey)));
             // 1) 清掉该 (实例, 节点, 字段) 下的旧关联 —— 驳回后重新提交即整体替换
             attachmentMapper.delete(new LambdaQueryWrapper<ProcessAttachment>()
                     .eq(ProcessAttachment::getInstanceId, instanceId)
@@ -773,6 +863,14 @@ public class WorkflowEngine {
                 attachmentMapper.insert(a);
             }
         }
+    }
+
+    /** 表单值可能还带着已删除文件的 id（管理员删过附件、旧数据未清）：只登记仍存在的文件，避免悬空关联 */
+    List<Long> existingFileIds(List<Long> fileIds) {
+        if (fileIds.isEmpty()) return fileIds;
+        Set<Long> existing = new HashSet<>();
+        for (WfFile f : fileMapper.selectBatchIds(fileIds)) existing.add(f.getId());
+        return fileIds.stream().filter(existing::contains).toList();
     }
 
     /**

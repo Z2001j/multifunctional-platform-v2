@@ -37,7 +37,7 @@
       <artifactId>tinypinyin-lexicons-java-cncity</artifactId>
       <version>${tinypinyin.version}</version>
     </dependency>
-    <!-- web 相关类（GlobalExceptionHandler/Audit 切面）为可选依赖，
+    <!-- web 相关类（GlobalExceptionHandler 等）为可选依赖，
          网关(webflux)只使用核心类，不会激活 servlet 相关自动配置 -->
     <dependency>
       <groupId>org.springframework</groupId>
@@ -49,15 +49,15 @@
       <artifactId>spring-webmvc</artifactId>
       <optional>true</optional>
     </dependency>
+    <!-- Audit 切面（@Aspect）在服务运行期需要 AspectJ 织入，不能是 optional：
+         否则各服务拿不到 aspectjweaver，切面类即使被扫描也无法工作，@Audit 全部失效 -->
     <dependency>
       <groupId>org.springframework</groupId>
       <artifactId>spring-aop</artifactId>
-      <optional>true</optional>
     </dependency>
     <dependency>
       <groupId>org.aspectj</groupId>
       <artifactId>aspectjweaver</artifactId>
-      <optional>true</optional>
     </dependency>
     <dependency>
       <groupId>cn.dev33</groupId>

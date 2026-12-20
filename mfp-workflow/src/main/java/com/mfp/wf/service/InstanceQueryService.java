@@ -48,17 +48,50 @@ public class InstanceQueryService {
 
     // ────────────── 列表 ──────────────
     public PageResult<Task> todo(String empId, int pageNum, int pageSize) {
-        return taskPage(new LambdaQueryWrapper<Task>()
+        return enrichTasks(taskPage(new LambdaQueryWrapper<Task>()
                 .eq(Task::getAssigneeId, empId)
                 .eq(Task::getStatus, "PENDING")
-                .orderByDesc(Task::getCreatedAt), pageNum, pageSize);
+                .orderByDesc(Task::getCreatedAt), pageNum, pageSize));
     }
 
     public PageResult<Task> done(String empId, int pageNum, int pageSize) {
-        return taskPage(new LambdaQueryWrapper<Task>()
+        PageResult<Task> page = enrichTasks(taskPage(new LambdaQueryWrapper<Task>()
                 .eq(Task::getAssigneeId, empId)
                 .in(Task::getStatus, "AGREED", "REJECTED", "TRANSFERRED")
-                .orderByDesc(Task::getFinishedAt), pageNum, pageSize);
+                .orderByDesc(Task::getFinishedAt), pageNum, pageSize));
+        markActions(page.getList());
+        return page;
+    }
+
+    /**
+     * 已办动作：任务状态只有 AGREED/REJECTED/TRANSFERRED，「退回」与「驳回」同为 REJECTED，
+     * 用同一人同一节点、完成时刻附近的轨迹记录（RETURN/REJECT/TRANSFER）区分，供「我的动作」列展示。
+     */
+    private void markActions(List<Task> rows) {
+        List<String> instanceIds = rows.stream().map(Task::getInstanceId).filter(Objects::nonNull).distinct().toList();
+        if (instanceIds.isEmpty()) return;
+        List<InstanceLog> logs = logMapper.selectList(new LambdaQueryWrapper<InstanceLog>()
+                .in(InstanceLog::getInstanceId, instanceIds)
+                .in(InstanceLog::getAction, "RETURN", "REJECT", "TRANSFER"));
+        for (Task task : rows) {
+            if (task.getFinishedAt() == null) continue;
+            InstanceLog best = null;
+            long bestDiff = Long.MAX_VALUE;
+            for (InstanceLog log : logs) {
+                if (log.getCreatedAt() == null
+                        || !Objects.equals(log.getInstanceId(), task.getInstanceId())
+                        || !Objects.equals(log.getNodeKey(), task.getNodeKey())
+                        || !Objects.equals(log.getOperatorId(), task.getAssigneeId())) continue;
+                long diff = Math.abs(java.time.Duration.between(log.getCreatedAt(), task.getFinishedAt()).toMillis());
+                if (diff <= 5000 && diff < bestDiff) {
+                    best = log;
+                    bestDiff = diff;
+                }
+            }
+            if (best != null) {
+                task.setAction(best.getAction());
+            }
+        }
     }
 
     public PageResult<ProcessInstance> initiated(String empId, int pageNum, int pageSize) {
@@ -66,7 +99,7 @@ public class InstanceQueryService {
                 new LambdaQueryWrapper<ProcessInstance>()
                         .eq(ProcessInstance::getInitiatorId, empId)
                         .orderByDesc(ProcessInstance::getCreatedAt));
-        return PageResult.of(page.getTotal(), pageNum, pageSize, page.getRecords());
+        return enrichInstances(PageResult.of(page.getTotal(), pageNum, pageSize, page.getRecords()));
     }
 
     public PageResult<ProcessInstance> cc(String empId, int pageNum, int pageSize) {
@@ -75,11 +108,15 @@ public class InstanceQueryService {
                         .eq(InstanceLog::getTargetId, empId)
                         .orderByDesc(InstanceLog::getId))
                 .stream().map(InstanceLog::getInstanceId).distinct().toList();
+        // 没有抄送记录就直接返回空页：下面的 in 条件不能在空集合时省略，否则等于查全表
+        if (instanceIds.isEmpty()) {
+            return PageResult.of(0, pageNum, pageSize, List.of());
+        }
         Page<ProcessInstance> page = instanceMapper.selectPage(new Page<>(pageNum, pageSize),
                 new LambdaQueryWrapper<ProcessInstance>()
-                        .in(!instanceIds.isEmpty(), ProcessInstance::getId, instanceIds.isEmpty() ? List.of("none") : instanceIds)
+                        .in(ProcessInstance::getId, instanceIds)
                         .orderByDesc(ProcessInstance::getCreatedAt));
-        return PageResult.of(page.getTotal(), pageNum, pageSize, page.getRecords());
+        return enrichInstances(PageResult.of(page.getTotal(), pageNum, pageSize, page.getRecords()));
     }
 
     /** 管理员全量实例监控（FR-WF-02 列表） */
@@ -91,7 +128,76 @@ public class InstanceQueryService {
         if (status != null && !status.isBlank()) qw.eq(ProcessInstance::getStatus, status);
         if (bizType != null && !bizType.isBlank()) qw.eq(ProcessInstance::getBizType, bizType);
         Page<ProcessInstance> page = instanceMapper.selectPage(new Page<>(pageNum, pageSize), qw);
-        return PageResult.of(page.getTotal(), pageNum, pageSize, page.getRecords());
+        return enrichInstances(PageResult.of(page.getTotal(), pageNum, pageSize, page.getRecords()));
+    }
+
+    /** 待办/已办行补流程标题与发起人姓名（一次批量查实例 + 一次批量查姓名） */
+    private PageResult<Task> enrichTasks(PageResult<Task> page) {
+        List<String> instanceIds = page.getList().stream().map(Task::getInstanceId)
+                .filter(Objects::nonNull).distinct().toList();
+        if (instanceIds.isEmpty()) return page;
+        Map<String, ProcessInstance> instances = new HashMap<>();
+        for (ProcessInstance i : instanceMapper.selectBatchIds(instanceIds)) {
+            instances.put(i.getId(), i);
+        }
+        Map<String, String> names = namesOf(instances.values().stream()
+                .map(ProcessInstance::getInitiatorId).toList());
+        for (Task task : page.getList()) {
+            ProcessInstance instance = instances.get(task.getInstanceId());
+            if (instance == null) continue;
+            task.setInstanceTitle(instance.getTitle());
+            task.setInitiatorName(displayName(names, instance.getInitiatorId()));
+        }
+        return page;
+    }
+
+    /** 实例行补发起人姓名与当前节点名（节点名按定义版本解析，同一定义只解析一次） */
+    private PageResult<ProcessInstance> enrichInstances(PageResult<ProcessInstance> page) {
+        Map<String, String> names = namesOf(page.getList().stream()
+                .map(ProcessInstance::getInitiatorId).toList());
+        Map<Long, ProcessModel> models = new HashMap<>();
+        for (ProcessInstance instance : page.getList()) {
+            instance.setInitiatorName(displayName(names, instance.getInitiatorId()));
+            if (instance.getCurrentNode() != null) {
+                instance.setCurrentNodeName(nodeNameOf(modelOf(instance.getDefinitionId(), models),
+                        instance.getCurrentNode()));
+            }
+        }
+        return page;
+    }
+
+    private ProcessModel modelOf(Long definitionId, Map<Long, ProcessModel> cache) {
+        if (definitionId == null) return null;
+        ProcessModel cached = cache.get(definitionId);
+        if (cached != null) return cached;
+        ProcessDefinition def = definitionMapper.selectById(definitionId);
+        if (def == null) return null;
+        ProcessModel model = engine.parseModel(def);
+        cache.put(definitionId, model);
+        return model;
+    }
+
+    /** 批量取姓名；org 不可用时返回空映射，调用方回退显示平台人员 ID */
+    private Map<String, String> namesOf(List<String> empIds) {
+        List<String> ids = empIds.stream().filter(Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) return Map.of();
+        try {
+            var resp = orgClient.batchEmployees(ids);
+            if (resp == null || !resp.isSuccess() || resp.getData() == null) return Map.of();
+            Map<String, String> names = new HashMap<>();
+            for (EmployeeDTO e : resp.getData()) {
+                if (e.getEmpId() != null && e.getName() != null) names.put(e.getEmpId(), e.getName());
+            }
+            return names;
+        } catch (Exception e) {
+            log.debug("批量查询人员姓名失败，列表回退显示平台 ID: {}", e.getMessage());
+            return Map.of();
+        }
+    }
+
+    private String displayName(Map<String, String> names, String empId) {
+        String name = empId == null ? null : names.get(empId);
+        return name == null || name.isBlank() ? empId : name;
     }
 
     private PageResult<Task> taskPage(LambdaQueryWrapper<Task> qw, int pageNum, int pageSize) {
@@ -138,8 +244,8 @@ public class InstanceQueryService {
         result.put("currentHandler", currentHandler(tasks, instance));
         result.put("applicantName", applicantName(instance.getInitiatorId()));
 
-        // 流程附件列表（按节点+字段的引用，倒序）
-        result.put("attachments", attachmentsOf(instance.getId(), model, schemaMap));
+        // 流程附件列表（按节点+字段的引用，倒序；受字段级权限约束）
+        result.put("attachments", attachmentsOf(instance, viewerId, model, schemaMap));
         // 节点记录：按 nodeKey 分组，组内 tasks+trace 合并按时间倒序（最新在上）
         result.put("nodeRecords", nodeRecords(tasks, trace));
         return result;
@@ -231,15 +337,22 @@ public class InstanceQueryService {
 
     /**
      * 流程附件列表：读 wf_process_attachment，补齐 nodeName / fileName / fieldLabel。
+     * 字段级权限红线：无权查看的 (节点, 字段) 附件不出现在列表里；同一 (节点, 字段) 只判定一次。
      * 排序：uploadedAt 倒序（最新在最上）。
      */
-    private List<Map<String, Object>> attachmentsOf(String instanceId, ProcessModel model,
-                                                    Map<String, Object> schemaMap) {
+    private List<Map<String, Object>> attachmentsOf(ProcessInstance instance, String viewerId,
+                                                    ProcessModel model, Map<String, Object> schemaMap) {
+        String instanceId = instance.getId();
         List<ProcessAttachment> rows = attachmentMapper.selectList(
                 new LambdaQueryWrapper<ProcessAttachment>()
                         .eq(ProcessAttachment::getInstanceId, instanceId)
                         .orderByDesc(ProcessAttachment::getUploadedAt)
                         .orderByDesc(ProcessAttachment::getId));
+        if (rows.isEmpty()) return List.of();
+
+        Map<String, Boolean> visible = new HashMap<>();
+        rows = rows.stream().filter(a -> visible.computeIfAbsent(a.getNodeKey() + "\u0001" + a.getFieldKey(),
+                k -> engine.canViewAttachment(instanceId, a.getNodeKey(), a.getFieldKey(), viewerId))).toList();
         if (rows.isEmpty()) return List.of();
 
         List<Long> fileIds = rows.stream().map(ProcessAttachment::getFileId)

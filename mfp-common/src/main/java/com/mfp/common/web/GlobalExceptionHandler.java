@@ -1,5 +1,7 @@
 package com.mfp.common.web;
 
+import cn.dev33.satoken.exception.NotPermissionException;
+import cn.dev33.satoken.exception.NotRoleException;
 import com.mfp.common.BizException;
 import com.mfp.common.ErrorCode;
 import com.mfp.common.R;
@@ -34,6 +36,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<R<Void>> illegal(IllegalArgumentException e) {
         return ResponseEntity.ok(R.fail(ErrorCode.PARAM_ERROR, e.getMessage()));
+    }
+
+    /** Sa-Token 权限校验失败：统一成 10004，前端才能提示「无权限」而不是「系统内部错误」 */
+    @ExceptionHandler({NotPermissionException.class, NotRoleException.class})
+    public ResponseEntity<R<Void>> notPermission(Exception e) {
+        return ResponseEntity.ok(R.fail(ErrorCode.A_NO_PERMISSION));
     }
 
     @ExceptionHandler(Exception.class)

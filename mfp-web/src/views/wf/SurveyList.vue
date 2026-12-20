@@ -1,7 +1,7 @@
 <template>
   <div class="page-card">
     <div class="toolbar">
-      <el-button type="primary" @click="sendDialog = true" v-if="can('wf:survey:send')">＋ 创建并发送问卷</el-button>
+      <el-button type="primary" @click="openSend" v-if="can('wf:survey:send')">＋ 创建并发送问卷</el-button>
     </div>
 
     <el-table empty-text="暂无数据" :data="rows" v-loading="loading" stripe>
@@ -35,10 +35,10 @@
       </el-steps>
 
       <div v-if="step === 0">
-        <el-table empty-text="暂无数据" :data="forms" size="small" highlight-current-row @current-change="row => sendForm.formId = row?.id">
+          <el-table empty-text="暂无已发布的表单，请先到「表单管理」发布表单" :data="forms" size="small" highlight-current-row v-loading="formsLoading" @current-change="row => sendForm.formId = row?.id">
           <el-table-column prop="name" label="表单模板" />
           <el-table-column prop="formKey" label="标识" />
-          <el-table-column prop="status" label="状态" width="100" />
+          <el-table-column prop="version" label="版本" width="70" />
           <el-table-column label="操作" width="90">
             <template #default="{ row }">
               <el-button text size="small" @click.stop="showPreview(row.id)">预览表单</el-button>
@@ -55,7 +55,7 @@
           <el-tab-pane label="按人员">
             <el-select v-model="sendForm.targets" multiple filterable remote :remote-method="searchEmp"
                         class="u-w-full" placeholder="输入姓名或工号搜索后多选">
-              <el-option v-for="e in empOptions" :key="e.id" :label="`${e.name}（${e.longNo}）`" :value="e.id" />
+              <el-option v-for="e in empOptions" :key="e.empId" :label="`${e.name}（${e.longNo}）`" :value="e.empId" />
             </el-select>
           </el-tab-pane>
           <el-tab-pane label="按群组">
@@ -94,7 +94,7 @@
           <el-tag size="small"  class="u-mt-14px">{{ stats.anonymous ? '匿名' : '实名' }}</el-tag>
         </div>
         <div v-for="(dist, field) in stats.choiceStats" :key="field"  class="u-mb-3">
-          <div  class="u-font-semibold u-text-13px">{{ field }}</div>
+          <div  class="u-font-semibold u-text-13px">{{ stats.fieldLabels?.[field] || field }}</div>
           <div v-for="(cnt, opt) in dist" :key="opt"  class="u-flex u-items-center u-gap-8px u-text-sm">
             <span  class="u-w-120px">{{ opt }}</span>
             <el-progress :percentage="Math.round(cnt * 100 / Math.max(stats.submitted, 1))" :stroke-width="8"  class="u-flex-1" />
@@ -104,7 +104,7 @@
         <div v-if="stats.openAnswers?.length">
           <div  class="u-font-semibold u-text-13px u-mt-10px">开放意见</div>
           <div v-for="(a, i) in stats.openAnswers" :key="i" class="todo-row u-p-6px-0 u-bb-1px-dashed-heee u-text-13px">
-            <span class="muted mono u-w-110px">{{ a.empId || '匿名' }}</span>
+            <span class="muted u-w-110px">{{ a.empId ? names.of(a.empId) : '匿名' }}</span>
             <span>{{ a.answer }}</span>
           </div>
         </div>
@@ -131,11 +131,13 @@ import { onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { surveySend, surveyList, surveyStats, formList, formDetail, groupList, groupResolve, empSearch } from '../../api'
 import { useAuthStore } from '../../stores/auth'
+import { useNamesStore } from '../../stores/names'
 import FormRenderer from '../../components/FormRenderer.vue'
 import { normalizeSchema } from '../../utils/formSchema'
 import { dateTimeFormatter } from '../../utils/format'
 
 const authStore = useAuthStore()
+const names = useNamesStore()
 const can = (code: string) => authStore.hasPerm(code)
 
 const rows = ref<any[]>([])
@@ -145,6 +147,7 @@ const query = reactive({ pageNum: 1, pageSize: 20 })
 const sendDialog = ref(false)
 const step = ref(0)
 const forms = ref<any[]>([])
+const formsLoading = ref(false)
 const groups = ref<any[]>([])
 const groupIds = ref<any[]>([])
 const empOptions = ref<any[]>([])
@@ -170,6 +173,28 @@ const searchEmp = async (kw: string) => {
   if (!kw) return
   empOptions.value = await empSearch(kw) as any
 }
+/** 打开发送向导时才加载模板：只列已发布表单，同一标识保留最新版本（此前模板列表从未加载，恒为空） */
+const openSend = async () => {
+  step.value = 0
+  targetTab.value = 'user'
+  Object.assign(sendForm, { formId: null, title: '', targets: [], deadline: '', anonymous: false })
+  groupIds.value = []
+  empOptions.value = []
+  formsLoading.value = true
+  try {
+    const all: any[] = await formList() as any
+    const latest = new Map<string, any>()
+    for (const f of all || []) {
+      if (f.status !== 'PUBLISHED') continue
+      const cur = latest.get(f.formKey)
+      if (!cur || (f.version ?? 0) > (cur.version ?? 0)) latest.set(f.formKey, f)
+    }
+    forms.value = [...latest.values()]
+  } finally {
+    formsLoading.value = false
+  }
+  sendDialog.value = true
+}
 const resolveGroups = async () => {
   for (const gid of groupIds.value) {
     try {
@@ -192,6 +217,7 @@ const doSend = async () => {
 }
 const showStats = async (id: string) => {
   stats.value = await surveyStats(id)
+  await names.ensure((stats.value.openAnswers || []).map((a: any) => a.empId))
   statsDialog.value = true
 }
 /** 发送向导内预览选中模板：只读复用 FormRenderer，不改变任何出参契约 */

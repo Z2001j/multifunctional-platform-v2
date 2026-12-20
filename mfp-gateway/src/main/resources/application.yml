@@ -16,22 +16,23 @@ spring:
             allowedMethods: "*"
             allowedHeaders: "*"
             allowCredentials: true
+      # /api/open/** 是服务间调用接口，故意不配置路由（AuthCheckFilter 也会拒绝），只允许内部网络直达服务端口
       routes:
         - id: auth
           uri: http://localhost:8101
-          predicates: [ "Path=/api/web/auth/**,/api/web/sys/**,/api/open/auth/**" ]
+          predicates: [ "Path=/api/web/auth/**,/api/web/sys/**" ]
         - id: org
           uri: http://localhost:8102
-          predicates: [ "Path=/api/web/org/**,/api/open/org/**" ]
+          predicates: [ "Path=/api/web/org/**" ]
         - id: workflow
           uri: http://localhost:8103
-          predicates: [ "Path=/api/web/wf/**,/api/open/wf/**" ]
+          predicates: [ "Path=/api/web/wf/**" ]
         - id: portal
           uri: http://localhost:8104
           predicates: [ "Path=/api/web/portal/**" ]
         - id: message
           uri: http://localhost:8105
-          predicates: [ "Path=/api/web/msg/**,/api/open/msg/**" ]
+          predicates: [ "Path=/api/web/msg/**" ]
 
 logging:
   level:

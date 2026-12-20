@@ -14,7 +14,7 @@ import java.util.Map;
 /**
  * 流程域开放接口扩展：离职处理联动（FR-EMP-05）
  */
-@FeignClient(name = "mfp-workflow", path = "/api/open/wf", contextId = "wfClient")
+@FeignClient(name = "mfp-workflow", path = "/api/open/wf", contextId = "wfClient", configuration = InternalCallFeignConfig.class)
 public interface WfClient {
 
     @GetMapping("/todo-count")

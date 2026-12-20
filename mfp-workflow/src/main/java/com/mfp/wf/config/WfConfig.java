@@ -1,6 +1,7 @@
 package com.mfp.wf.config;
 
 import cn.dev33.satoken.interceptor.SaInterceptor;
+import cn.dev33.satoken.context.SaHolder;
 import cn.dev33.satoken.router.SaRouter;
 import cn.dev33.satoken.stp.StpInterface;
 import cn.dev33.satoken.stp.StpUtil;
@@ -9,6 +10,8 @@ import com.baomidou.mybatisplus.annotation.DbType;
 import com.baomidou.mybatisplus.extension.plugins.MybatisPlusInterceptor;
 import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerInterceptor;
 import com.mfp.common.R;
+import com.mfp.common.web.InternalCallGuard;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
@@ -21,17 +24,25 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import java.util.List;
 
 /**
- * Sa-Token + MyBatis-Plus 配置（权限码读取共享会话）
+ * Sa-Token + MyBatis-Plus 配置（权限码读取共享会话；开放接口只认内部令牌）
  */
 @Configuration
 public class WfConfig implements WebMvcConfigurer {
 
+    @Value("${mfp.internal-token:}")
+    private String internalToken;
+
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(new SaInterceptor(handle ->
-                        SaRouter.match("/api/web/**")
-                                .notMatch("/error", "/actuator/**")
-                                .check(r -> StpUtil.checkLogin())))
+        InternalCallGuard.configure(internalToken);
+        registry.addInterceptor(new SaInterceptor(handle -> {
+                    SaRouter.match("/api/open/**")
+                            .check(r -> InternalCallGuard.check(
+                                    SaHolder.getRequest().getHeader(InternalCallGuard.HEADER)));
+                    SaRouter.match("/api/web/**")
+                            .notMatch("/error", "/actuator/**")
+                            .check(r -> StpUtil.checkLogin());
+                }))
                 .addPathPatterns("/**");
     }
 
